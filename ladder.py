@@ -1,0 +1,210 @@
+"""Capture and replay a read-only Solana quote ladder. Python 3.10+, no dependencies."""
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
+from pathlib import Path
+from time import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+HERE = Path(__file__).resolve().parent
+CG = "https://api.coingecko.com/api/v3"
+RPC = "https://api.mainnet-beta.solana.com"
+DEX = "https://transaction-v1.raydium.io/compute/swap-base-in"
+GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+ASSETS = {
+    "WSOL": ("wrapped-solana", "So11111111111111111111111111111111111111112", 9),
+    "JUP": ("jupiter-exchange-solana", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", 6),
+    "USDC": ("usd-coin", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", 6),
+}
+SIZES = {"WSOL": [1, 10, 100, 1000, 10000], "JUP": [100, 1000, 10000, 100000, 1000000]}
+SLIPPAGE = 50
+MAX_AGE = 300
+
+def request(url, params=None, body=None, headers=None):
+    url += ("?" + urlencode(params)) if params else ""
+    started = int(time())
+    req = Request(url, data=json.dumps(body).encode() if body else None,
+                  headers={"User-Agent": "Quote-Ladder/1.0", "Content-Type": "application/json", **(headers or {})})
+    record = {"url": url, "started": started}
+    if body:
+        record["request"] = body
+    try:
+        with urlopen(req, timeout=15) as res:
+            record.update(status=res.status, body=json.loads(res.read(), parse_float=str))
+    except HTTPError as err:
+        record.update(status=err.code, error=err.reason)
+    except (URLError, TimeoutError, ValueError, OSError) as err:
+        record.update(status=0, error=type(err).__name__)
+    record["received"] = int(time())
+    return record
+
+def order_sizes(overrides):
+    """Convert user amounts without silently rounding fractional token units."""
+    sizes = {symbol: list(values) for symbol,values in SIZES.items()}
+    supplied = set()
+    for spec in overrides:
+        symbol, sep, raw = spec.partition("=")
+        symbol = symbol.upper()
+        if not sep or symbol not in sizes or symbol in supplied:
+            raise ValueError("Use one SYMBOL=size,size list per supported input asset")
+        amounts = raw.split(",")
+        if not 1 <= len(amounts) <= 8:
+            raise ValueError("Use one to eight sizes per asset")
+        parsed = []
+        for item in amounts:
+            item = item.strip()
+            if len(item) > 32 or not re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", item):
+                raise ValueError("Order sizes must be positive decimal numbers")
+            amount = Decimal(item)
+            units = amount * 10**ASSETS[symbol][2]
+            if units != units.to_integral_value() or not (1 <= units <= 2**64-1):
+                raise ValueError("Order size must fit unsigned 64-bit whole token base units")
+            parsed.append(amount)
+        if len(set(parsed)) != len(parsed):
+            raise ValueError("Each order size must be distinct")
+        sizes[symbol] = sorted(parsed)
+        supplied.add(symbol)
+    return sizes
+
+def capture(sizes):
+    def rpc(method, params):
+        return request(RPC, body={"jsonrpc":"2.0","id":1,"method":method,"params":params})
+    def quote(pair):
+        symbol, size = pair
+        _, mint, decimals = ASSETS[symbol]
+        record = request(DEX, {"inputMint":mint, "outputMint":ASSETS["USDC"][1],
+                              "amount":str(int(size*10**decimals)), "slippageBps":SLIPPAGE, "txVersion":"V0"})
+        return {"symbol":symbol, "size":str(size), "quote":record}
+    # Complete identity checks before capturing the time-sensitive quotes.
+    key = os.getenv("COINGECKO_PRO_KEY")
+    cg = "https://pro-api.coingecko.com/api/v3" if key else CG
+    headers = {"x-cg-pro-api-key":key} if key else {}
+    ids = [v[0] for v in ASSETS.values()]
+    chain = rpc("getGenesisHash", [])
+    mints = rpc("getMultipleAccounts", [[v[1] for v in ASSETS.values()],
+                                        {"encoding":"jsonParsed","commitment":"finalized"}])
+    maps = {sym:request(cg+"/coins/"+identity[0], {"localization":"false","tickers":"false",
+            "market_data":"false","community_data":"false","developer_data":"false"}, headers=headers)
+            for sym,identity in ASSETS.items()}
+    price = request(cg+"/simple/price", {"ids":",".join(ids),"vs_currencies":"usd",
+                    "include_last_updated_at":"true","precision":"full"}, headers=headers)
+    pairs = [(sym,n) for sym,amounts in sizes.items() for n in amounts]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        quotes = list(pool.map(quote,pairs))
+    # Store only the identity fields used. Quote bodies and timestamps remain intact.
+    for record in maps.values():
+        data = record.get("body", {})
+        if data:
+            record["body"] = {"id":data.get("id"),"solana":data.get("detail_platforms",{}).get("solana")}
+    return {"version":1,"chain":chain,"mints":mints,"mapping":maps,"prices":price,"quotes":quotes}
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def payload(record, title):
+    require(record["status"] == 200, title+" unavailable (status "+str(record["status"])+")")
+    return record["body"]
+
+def mint_check(bundle, sym):
+    cid,mint,dp = ASSETS[sym]
+    record = bundle["mapping"][sym]
+    mapping = payload(record, "CoinGecko mapping")
+    require(mapping["id"] == cid and mapping["solana"] and mapping["solana"]["contract_address"] == mint
+            and mapping["solana"]["decimal_place"] == dp, "CoinGecko mint or decimals mismatch")
+    require(payload(bundle["chain"],"Solana genesis").get("result")==GENESIS,"Solana network mismatch")
+    mints = bundle["mints"]
+    position = mints["request"]["params"][0].index(mint)
+    require(mints["request"]["params"][1]["commitment"]=="finalized","Mint commitment mismatch")
+    acc = payload(mints,"Finalized mint metadata")["result"]["value"][position]
+    parsed = acc["data"]["parsed"]
+    require(acc["owner"]==TOKEN and parsed["type"]=="mint" and parsed["info"]["isInitialized"]
+            and parsed["info"]["decimals"]==dp,"Onchain mint or decimals mismatch")
+
+def price(bundle,sym,when):
+    reading=payload(bundle["prices"],"CoinGecko prices")[ASSETS[sym][0]]
+    age=when-int(reading["last_updated_at"])
+    require(0 <= age <= MAX_AGE,"Reference outside five-minute window")
+    value=Decimal(str(reading["usd"]))
+    require(value.is_finite() and value>0,"Invalid reference price")
+    return value,age
+
+def score(bundle,sample):
+    sym=sample["symbol"]
+    result={"symbol":sym,"size":sample["size"],"status":"Unavailable"}
+    try:
+        raw=sample["quote"]
+        mint_check(bundle,sym)
+        mint_check(bundle,"USDC")
+        d=payload(raw,"Raydium")
+        if d.get("success") is False:
+            msg=str(d.get("msg") or d.get("message") or "No quote returned")
+            result.update(status="No quote",reason=msg[:180])
+            return result
+        require(d.get("success") is True,"Quote response missing success")
+        q=d["data"]
+        size=Decimal(sample["size"])
+        require(size.is_finite() and size>0,"Invalid order size")
+        required=size*10**ASSETS[sym][2]
+        require(q["swapType"]=="BaseIn" and q["inputMint"]==ASSETS[sym][1]
+                and q["outputMint"]==ASSETS["USDC"][1] and Decimal(q["inputAmount"])==required
+                and Decimal(q.get("actualInputAmount",q["inputAmount"]))==required,"Quote identity or size mismatch")
+        require(q["slippageBps"]==SLIPPAGE,"Slippage setting mismatch")
+        out=int(q["outputAmount"]); floor=int(q["otherAmountThreshold"])
+        require(out>0 and 0<floor<=out and abs(out*(10000-SLIPPAGE)-floor*10000)<=10000,
+                "Inconsistent minimum output")
+        route=q["routePlan"]; current=ASSETS[sym][1]
+        for hop in route:
+            require(hop["inputMint"]==current and hop["poolId"],"Inconsistent route")
+            current=hop["outputMint"]
+        require(route and current==ASSETS["USDC"][1],"Incomplete route")
+        require(0<=raw["received"]-raw["started"]<=30,"Quote observation took over 30 seconds")
+        p,age1=price(bundle,sym,raw["received"])
+        usd,age2=price(bundle,"USDC",raw["received"])
+        ref=size*p/usd
+        expected=Decimal(out)/10**ASSETS["USDC"][2]
+        minimum=Decimal(floor)/10**ASSETS["USDC"][2]
+        gap=(1-minimum/ref)*10000
+        result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
+                      gap=str(gap),budgetNeeded=int(gap.to_integral_value(rounding=ROUND_CEILING)),quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
+                      pools=[h["poolId"] for h in route],at=raw["received"],quoteUrl=raw["url"])
+    except (ValueError,KeyError,TypeError,IndexError,InvalidOperation,ArithmeticError) as err:
+        result["reason"]=str(err) or type(err).__name__
+    return result
+
+def build(bundle, dest):
+    require(bundle["version"]==1,"Unsupported evidence version")
+    rows=[score(bundle,r) for r in bundle["quotes"]]
+    data={"rows":rows,"when":max(s["quote"]["received"] for s in bundle["quotes"]),
+          "slot":bundle["mints"].get("body",{}).get("result",{}).get("context",{}).get("slot"),
+          "priceUrl":bundle["prices"]["url"],"slippage":SLIPPAGE}
+    dest.mkdir(parents=True,exist_ok=True)
+    (dest/"evidence.json").write_text(json.dumps(bundle,indent=2,allow_nan=False),encoding="utf-8")
+    template=(HERE/"template.html").read_text(encoding="utf-8")
+    (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8")
+    return rows
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode",choices=["capture","replay"])
+    parser.add_argument("--input",type=Path,default=HERE/"demo/evidence.json")
+    parser.add_argument("--out",type=Path,default=HERE/"demo")
+    parser.add_argument("--sizes",action="append",default=[],metavar="SYMBOL=n,n",
+                        help="Override one asset's sample sizes for a fresh capture (repeat per asset)")
+    args=parser.parse_args()
+    if args.sizes and args.mode != "capture":
+        parser.error("--sizes applies to a fresh capture")
+    try:
+        sizes=order_sizes(args.sizes)
+    except ValueError as err:
+        parser.error(str(err))
+    evidence=capture(sizes) if args.mode=="capture" else json.loads(args.input.read_text(encoding="utf-8"))
+    for row in build(evidence,args.out):
+        print(row["symbol"],row["size"],row["status"],row.get("gap",row.get("reason","")))
+

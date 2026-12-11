@@ -1,2 +1,47 @@
-# quote-ladder
-Size a Solana treasury sale using Raydium minimum outputs, CoinGecko cross-rates and independently replayable evidence.
+# Quote Ladder
+
+A Solana treasury has an order size and a maximum tolerable shortfall. How large a sale did a named venue actually quote inside that budget? Quote Ladder compares the quoted minimum USDC for five sale sizes against the same CoinGecko cross-rate. The slider changes the treasury's risk budget; the underlying venue quotes stay fixed.
+
+[Open the interactive demo](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/) · [Inspect the source observations](demo/evidence.json)
+
+## Try the recorded scan
+
+Open `demo/index.html` in any modern browser after downloading the project. The page, chart, filters and inspector run offline. Online links open the data providers. Alternatively, from the project folder run `python -m http.server 8000` and visit `http://localhost:8000/demo/`.
+
+1. Choose WSOL and leave the budget at 100 bp. The largest passing sample is 1,000 WSOL. Its minimum was 57,475.353608 USDC against a reference of 57,866.938281 USDC. The 10,000 WSOL quote's minimum was 969.01 bp below the reference.
+2. Set the budget to 30 bp. Only the 1 and 10 WSOL samples pass. No claim is made about unmeasured sizes between samples.
+3. Switch to JUP and restore 100 bp. The 1,000 JUP sample passes. The 10,000 JUP sample returns a quote outside the budget. Raydium returned INSUFFICIENT_LIQUIDITY for 100,000 and 1,000,000 JUP. Use Inspect to see a pool link or the venue's reason.
+
+![WSOL sale sizes and budget](screenshots/wsol.png)
+![JUP sizes, including missing quotes](screenshots/jup.png)
+
+## Capture and reproduce
+
+Python 3.10+ with the standard library. No wallet, account, external package or API key is needed. Run these commands at the repository root:
+
+```sh
+python -m unittest -v
+python ladder.py replay --input demo/evidence.json --out scan-replay
+python ladder.py capture --out scan-new
+```
+
+To test a proposed order size, use e.g. `python ladder.py capture --sizes WSOL=0.5,5,50 --sizes JUP=250,2500 --out scan-custom`. Each size is validated in integer token units. Up to eight distinct sizes per asset are supported.
+
+Open `scan-new/index.html` to inspect the new observations. A replay reads its JSON file without making network requests. Each capture writes new evidence and a self-contained HTML view to the output directory. Use a fresh output path to retain historical scans. The collector keeps timing, status, route responses, raw units and the identity fields it consumed. The optional Analyst/Pro key is configured via the process environment (`.env.example` lists the variable). The collector sends it only in a CoinGecko Pro request header.
+
+## How CoinGecko API is used
+
+CoinGecko's coin-details endpoint binds each of the three asset IDs to its Solana contract and precision. Simple Price supplies USD prices **and update times for both sides**. The cross-rate divides the input USD price by the USDC USD price, so a move away from the dollar peg affects the comparison. The oldest reference age in the saved valid quotes was 34 seconds. Missing, future-dated or more-than-five-minute-old prices exclude a quote from sizing. [Data provided by CoinGecko](https://www.coingecko.com/en/api).
+
+## How Solana is used
+
+The collector checks the Solana mainnet genesis hash. A finalized getMultipleAccounts call reads the input and output mints, their program, initialization state and decimals. It then requests read-only, exact-input WSOL/USDC and JUP/USDC quotes from Raydium. Each returned size, route and slippage setting is checked against the request. Mint verification used finalized slot 480051154 in this scan. Raydium quotes are off-chain API observations, and their recorded timestamps are local receipt times. No swaps were submitted.
+
+## Calculation and limits
+
+Reference in USDC = quantity × CoinGecko input USD / CoinGecko USDC USD. Quoted minimum and expected output come from Raydium in integer base units. Both are converted with the finalized USDC decimals. Minimum-output gap in bp = 10,000 × (1 − minimum / reference). Negative values are preserved. The collector uses decimal arithmetic and rounds the threshold **up** to a whole bp when classifying a sample; displayed rounded figures never decide eligibility. Tests independently compute the boundary using exact rational arithmetic.
+
+The venue's 50 bp slippage setting applies to the venue quote. The dashboard's adjustable budget applies to the external market reference. Market movement and venue differences affect the gap. The quotes at different sizes are independent, may overlap in liquidity and can expire. They cannot be added together. Minimum output depends on successful execution. Missing quotes, network fees, account costs, slippage beyond a failing limit and unsampled sizes are outside the estimate. Only the two named SPL assets and USDC are supported.
+
+Built during the December 2026 Long Tail hackathon as a separate Trading & Financial Markets project. AI assistance was used for the implementation, tests and presentation. The data in the shipped scan was captured from the public providers.
+
