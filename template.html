@@ -16,7 +16,7 @@
 const data=JSON.parse(document.getElementById('data').textContent);
 const el=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const quantity=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:9});
+const quantity=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:9}).format(String(n));
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const symbols=[...new Set(data.rows.map(r=>r.symbol))];let symbol=symbols[0],selected=null;
 el('stamp').textContent='Recorded '+new Date(data.when*1000).toISOString().replace('T',' ').replace('.000Z',' UTC')+' · Finalized mint check at slot '+(data.slot??'unavailable');
@@ -33,14 +33,15 @@ function render(){
  [...el('pair').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(symbols[i]===symbol)));
  const rows=data.rows.filter(r=>r.symbol===symbol);
  const quoted=rows.filter(r=>r.status==='Quoted');
- const best=quoted.filter(r=>r.budgetNeeded<=budget).sort((a,b)=>Number(b.size)-Number(a.size))[0];
+ const best=quoted.filter(r=>r.budgetNeeded<=budget).reduce((largest,r)=>
+   !largest||BigInt(r.inputUnits)>BigInt(largest.inputUnits)?r:largest,null);
  el('largest').textContent=best?quantity(best.size)+' '+symbol:quoted.length?'No sampled size qualifies':'Insufficient evidence';
  el('explain').textContent=best?'Minimum '+fmt(best.minimum)+' USDC against a reference of '+fmt(best.ref)+' USDC. Shortfall '+fmt(best.gap,2)+' bp.':quoted.length?'Every usable minimum falls below your chosen reference floor.':'See the evidence details for the missing observations.';
  const chart=el('chart');chart.replaceChildren();const body=document.querySelector('tbody');body.replaceChildren();el('units').textContent='Size · '+symbol;
  const left=Math.min(0,...quoted.map(r=>Number(r.gap)));const right=Math.max(budget*1.13,10,...quoted.map(r=>Number(r.gap)*1.1));const pct=x=>100*(x-left)/(right-left);
  for(const row of rows){
   const ok=row.status==='Quoted';const gap=ok?Number(row.gap):null;
-  const line=node('div','');line.className='row'+(ok&&gap>budget?' miss':'');
+  const line=node('div','');line.className='row'+(ok&&row.budgetNeeded>budget?' miss':'');
   const track=node('div','');track.className='bar';
   if(ok){const bar=node('span','');bar.className='fill';bar.style.left=pct(Math.min(0,gap))+'%';bar.style.width=Math.abs(pct(0)-pct(gap))+'%';track.append(bar)}
   const marker=node('span','');marker.className='marker';marker.style.left=pct(budget)+'%';track.append(marker);

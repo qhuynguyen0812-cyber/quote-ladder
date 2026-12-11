@@ -40,6 +40,16 @@ class RecordedQuotes(unittest.TestCase):
                 self.bundle['prices']['body']['wrapped-solana']['last_updated_at']=t-age
                 self.assertEqual(self.verify()['status'],expected)
 
+    def test_budget_immediately_above_and_at_exact_threshold(self):
+        prices=self.bundle['prices']['body']
+        prices['usd-coin']['usd']='0.99'
+        self.assertEqual(self.sample['size'],'1')
+        minimum=Decimal(self.quote['otherAmountThreshold']) / 10**6
+        prices['wrapped-solana']['usd']=format(minimum,'f')
+        self.assertEqual(self.verify()['budgetNeeded'],100)
+        prices['wrapped-solana']['usd']=format(minimum,'.30f')+'1'
+        self.assertEqual(self.verify()['budgetNeeded'],101)
+
     def test_zero_or_invalid_price(self):
         for v in ['0','-0.5','NaN','Infinity']:
             self.bundle['prices']['body']['usd-coin']['usd']=v
@@ -101,6 +111,13 @@ class OrderSizes(unittest.TestCase):
 
     def test_boundary(self):
         self.assertEqual(order_sizes(["JUP=18446744073709.551615"])["JUP"][0]*10**6,2**64-1)
+
+    def test_fractional_units_at_large_magnitudes(self):
+        for value in ["10000000000.00000000000000000001","18446744073.70955161500000000001"]:
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                order_sizes(["WSOL="+value])
+        self.assertEqual(order_sizes(["WSOL=18446744073.70955161500000000000"])["WSOL"][0],
+                         Decimal("18446744073.709551615"))
 
     def test_reject_invalid_sizes(self):
         for arg in ["JUP=0.0000001","WSOL=-1","USDC=1","JUP=NaN","JUP=1e9","JUP=0",

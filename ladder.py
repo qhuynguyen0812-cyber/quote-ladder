@@ -4,7 +4,9 @@ import concurrent.futures
 import json
 import os
 import re
-from decimal import Decimal, InvalidOperation, ROUND_CEILING
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
+from math import floor as floor_ratio
 from pathlib import Path
 from time import time
 from urllib.error import HTTPError, URLError
@@ -44,6 +46,13 @@ def request(url, params=None, body=None, headers=None):
     record["received"] = int(time())
     return record
 
+def base_units(amount, symbol):
+    units = Fraction(amount) * 10**ASSETS[symbol][2]
+    if units.denominator != 1 or not 1 <= units.numerator <= 2**64 - 1:
+        raise ValueError("Order size must fit unsigned 64-bit whole token base units")
+    return units.numerator
+
+
 def order_sizes(overrides):
     """Convert user amounts without silently rounding fractional token units."""
     sizes = {symbol: list(values) for symbol,values in SIZES.items()}
@@ -62,9 +71,7 @@ def order_sizes(overrides):
             if len(item) > 32 or not re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", item):
                 raise ValueError("Order sizes must be positive decimal numbers")
             amount = Decimal(item)
-            units = amount * 10**ASSETS[symbol][2]
-            if units != units.to_integral_value() or not (1 <= units <= 2**64-1):
-                raise ValueError("Order size must fit unsigned 64-bit whole token base units")
+            base_units(amount, symbol)
             parsed.append(amount)
         if len(set(parsed)) != len(parsed):
             raise ValueError("Each order size must be distinct")
@@ -77,9 +84,9 @@ def capture(sizes):
         return request(RPC, body={"jsonrpc":"2.0","id":1,"method":method,"params":params})
     def quote(pair):
         symbol, size = pair
-        _, mint, decimals = ASSETS[symbol]
+        _, mint, _ = ASSETS[symbol]
         record = request(DEX, {"inputMint":mint, "outputMint":ASSETS["USDC"][1],
-                              "amount":str(int(size*10**decimals)), "slippageBps":SLIPPAGE, "txVersion":"V0"})
+                              "amount":str(base_units(size, symbol)), "slippageBps":SLIPPAGE, "txVersion":"V0"})
         return {"symbol":symbol, "size":str(size), "quote":record}
     # Complete identity checks before capturing the time-sensitive quotes.
     key = os.getenv("COINGECKO_PRO_KEY")
@@ -151,7 +158,7 @@ def score(bundle,sample):
         q=d["data"]
         size=Decimal(sample["size"])
         require(size.is_finite() and size>0,"Invalid order size")
-        required=size*10**ASSETS[sym][2]
+        required=base_units(size, sym)
         require(q["swapType"]=="BaseIn" and q["inputMint"]==ASSETS[sym][1]
                 and q["outputMint"]==ASSETS["USDC"][1] and Decimal(q["inputAmount"])==required
                 and Decimal(q.get("actualInputAmount",q["inputAmount"]))==required,"Quote identity or size mismatch")
@@ -171,8 +178,11 @@ def score(bundle,sample):
         expected=Decimal(out)/10**ASSETS["USDC"][2]
         minimum=Decimal(floor)/10**ASSETS["USDC"][2]
         gap=(1-minimum/ref)*10000
-        result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
-                      gap=str(gap),budgetNeeded=int(gap.to_integral_value(rounding=ROUND_CEILING)),quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
+        # ceil(10000 * (1 - minimum/reference)) without rounding the reference.
+        ratio = Fraction(minimum) * Fraction(usd) / (Fraction(size) * Fraction(p))
+        needed = 10000 - floor_ratio(10000 * ratio)
+        result.update(status="Quoted",inputUnits=str(required),ref=str(ref),expected=str(expected),minimum=str(minimum),
+                      gap=str(gap),budgetNeeded=needed,quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
                       pools=[h["poolId"] for h in route],at=raw["received"],quoteUrl=raw["url"])
     except (ValueError,KeyError,TypeError,IndexError,InvalidOperation,ArithmeticError) as err:
         result["reason"]=str(err) or type(err).__name__
