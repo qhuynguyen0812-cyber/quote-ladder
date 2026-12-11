@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "chain": {
+    "url": "https://api.mainnet-beta.solana.com",
+    "started": 1797030276,
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getGenesisHash",
+      "params": []
+    },
+    "status": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "result": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "id": 1
+    },
+    "received": 1797030276
+  },
+  "mints": {
+    "url": "https://api.mainnet-beta.solana.com",
+    "started": 1797030276,
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getMultipleAccounts",
+      "params": [
+        [
+          "So11111111111111111111111111111111111111112",
+          "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        ],
+        {
+          "encoding": "jsonParsed",
+          "commitment": "finalized"
+        }
+      ]
+    },
+    "status": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "result": {
+        "context": {
+          "apiVersion": "4.5.0-rc.1",
+          "slot": 480380055
+        },
+        "value": [
+          {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 9,
+                  "freezeAuthority": null,
+                  "isInitialized": true,
+                  "mintAuthority": null,
+                  "supply": "0"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token",
+              "space": 82
+            },
+            "executable": false,
+            "lamports": 1941415063071,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709551615,
+            "space": 82
+          },
+          {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 6,
+                  "freezeAuthority": null,
+                  "isInitialized": true,
+                  "mintAuthority": null,
+                  "supply": "6861485326532198"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token",
+              "space": 82
+            },
+            "executable": false,
+            "lamports": 74282537543,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709551615,
+            "space": 82
+          },
+          {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 6,
+                  "freezeAuthority": "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+                  "isInitialized": true,
+                  "mintAuthority": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+                  "supply": "8504498240234609"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token",
+              "space": 82
+            },
+            "executable": false,
+            "lamports": 564001705209,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709551615,
+            "space": 82
+          }
+        ]
+      },
+      "id": 1
+    },
+    "received": 1797030277
+  },
+  "mapping": {
+    "WSOL": {
+      "url": "https://api.coingecko.com/api/v3/coins/wrapped-solana?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false",
+      "started": 1797030277,
+      "status": 200,
+      "body": {
+        "id": "wrapped-solana",
+        "solana": {
+          "decimal_place": 9,
+          "contract_address": "So11111111111111111111111111111111111111112",
+          "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/So11111111111111111111111111111111111111112"
+        }
+      },
+      "received": 1797030277
+    },
+    "JUP": {
+      "url": "https://api.coingecko.com/api/v3/coins/jupiter-exchange-solana?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false",
+      "started": 1797030277,
+      "status": 200,
+      "body": {
+        "id": "jupiter-exchange-solana",
+        "solana": {
+          "decimal_place": 6,
+          "contract_address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+          "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "received": 1797030278
+    },
+    "USDC": {
+      "url": "https://api.coingecko.com/api/v3/coins/usd-coin?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false",
+      "started": 1797030278,
+      "status": 200,
+      "body": {
+        "id": "usd-coin",
+        "solana": {
+          "decimal_place": 6,
+          "contract_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "geckoterminal_url": "https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "received": 1797030279
+    }
+  },
+  "prices": {
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=wrapped-solana%2Cjupiter-exchange-solana%2Cusd-coin&vs_currencies=usd&include_last_updated_at=true&precision=full",
+    "started": 1797030279,
+    "status": 200,
+    "body": {
+      "wrapped-solana": {
+        "usd": "57.10373770312378",
+        "last_updated_at": 1797030246
+      },
+      "jupiter-exchange-solana": {
+        "usd": "0.1940650571471621",
+        "last_updated_at": 1797030260
+      },
+      "usd-coin": {
+        "usd": "0.9998503120087806",
+        "last_updated_at": 1797030246
+      }
+    },
+    "received": 1797030279
+  },
+  "quotes": [
+    {
+      "symbol": "WSOL",
+      "size": "1",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030279,
+        "status": 200,
+        "body": {
+          "id": "3e280544-7268-40ca-8481-96138cdf5676",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "inputAmount": "1000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "57034737",
+            "otherAmountThreshold": "56749563",
+            "slippageBps": 50,
+            "priceImpactPct": 0,
+            "referrerAmount": "0",
+            "actualInputAmount": "1000000000",
+            "routePlan": [
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "400000",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep"
+                ],
+                "lastPoolPriceX64": "4406313311534568366"
+              }
+            ]
+          }
+        },
+        "received": 1797030282
+      }
+    },
+    {
+      "symbol": "WSOL",
+      "size": "10",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030279,
+        "status": 200,
+        "body": {
+          "id": "e83a61c1-323d-4af4-b84a-77ff43f2a3f4",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "inputAmount": "10000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "570325019",
+            "otherAmountThreshold": "567473393",
+            "slippageBps": 50,
+            "priceImpactPct": 0,
+            "referrerAmount": "0",
+            "actualInputAmount": "10000000000",
+            "routePlan": [
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "4000001",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep"
+                ],
+                "lastPoolPriceX64": "4406140980573533297"
+              }
+            ]
+          }
+        },
+        "received": 1797030280
+      }
+    },
+    {
+      "symbol": "WSOL",
+      "size": "100",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030279,
+        "status": 200,
+        "body": {
+          "id": "6a146b53-03af-45f2-a642-6081891adbfd",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "inputAmount": "100000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "5701035058",
+            "otherAmountThreshold": "5672529882",
+            "slippageBps": 50,
+            "priceImpactPct": "0.08",
+            "referrerAmount": "0",
+            "actualInputAmount": "100000000000",
+            "routePlan": [
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "40000001",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep"
+                ],
+                "lastPoolPriceX64": "4404430592142257724"
+              }
+            ]
+          }
+        },
+        "received": 1797030284
+      }
+    },
+    {
+      "symbol": "WSOL",
+      "size": "1000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030280,
+        "status": 200,
+        "body": {
+          "id": "cd563290-d63e-4adb-b0fc-a57d8090cf57",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "inputAmount": "1000000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "56778043707",
+            "otherAmountThreshold": "56494153488",
+            "slippageBps": 50,
+            "priceImpactPct": "0.92",
+            "referrerAmount": "0",
+            "actualInputAmount": "1000000000000",
+            "routePlan": [
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "400000018",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep",
+                  "EzoXZmtxovJRGr8jjgMu4ZZekYARq9Wqu6koesLfeLAT"
+                ],
+                "lastPoolPriceX64": "4385975133437935127"
+              }
+            ]
+          }
+        },
+        "received": 1797030286
+      }
+    },
+    {
+      "symbol": "WSOL",
+      "size": "10000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030282,
+        "status": 200,
+        "body": {
+          "id": "da958ad1-8936-41ed-936e-5305f2bcabab",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "inputAmount": "10000000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "519316578906",
+            "otherAmountThreshold": "516719996011",
+            "slippageBps": 50,
+            "priceImpactPct": "17.19",
+            "referrerAmount": "0",
+            "actualInputAmount": "10000000000000",
+            "routePlan": [
+              {
+                "poolId": "AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 25,
+                "feeAmount": "25000000007",
+                "remainingAccounts": [
+                  "9bcapqGioeAGybVSbtYoSZR23qZESNbToTV5C2QUJMqZ",
+                  "8Ndgz7gY9zV2nAnMnPB4wgvmU8aT7FrxLdyqe6GD5zGv"
+                ],
+                "lastPoolPriceX64": "4012464187826694676"
+              },
+              {
+                "poolId": "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9",
+                "inputMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+                "feeRate": 1,
+                "feeAmount": "51994560",
+                "remainingAccounts": [
+                  "AhrM6y4pH2HhBCUaRfEMH7kYezf9KuGKTewG5mnryXtm"
+                ],
+                "lastPoolPriceX64": "18436018969514203841"
+              }
+            ]
+          }
+        },
+        "received": 1797030286
+      }
+    },
+    {
+      "symbol": "JUP",
+      "size": "100",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&slippageBps=50&txVersion=V0",
+        "started": 1797030284,
+        "status": 200,
+        "body": {
+          "id": "ad87688e-df50-4de7-ac3b-534041219630",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "inputAmount": "100000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "19360379",
+            "otherAmountThreshold": "19263577",
+            "slippageBps": 50,
+            "priceImpactPct": "0.06",
+            "referrerAmount": "0",
+            "actualInputAmount": "100000000",
+            "routePlan": [
+              {
+                "poolId": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+                "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "outputMint": "So11111111111111111111111111111111111111112",
+                "feeMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "feeRate": 5,
+                "feeAmount": "50000",
+                "remainingAccounts": [
+                  "63PUeLjJjBCX1nvkruhPJygm7oSJyRgEdrtyhmvJ122H"
+                ],
+                "lastPoolPriceX64": "33988352508079913693"
+              },
+              {
+                "poolId": "8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 1,
+                "feeAmount": "33939",
+                "remainingAccounts": [
+                  "G13cdE8ujUizse72kPAsrBgRaNvkNmKKiXer9CoVQFsz"
+                ],
+                "lastPoolPriceX64": "4405836245687925337"
+              }
+            ]
+          }
+        },
+        "received": 1797030286
+      }
+    },
+    {
+      "symbol": "JUP",
+      "size": "1000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030286,
+        "status": 200,
+        "body": {
+          "id": "87b135c4-320a-4bfd-bd67-1fd48d45b484",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "inputAmount": "1000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "193207120",
+            "otherAmountThreshold": "192241084",
+            "slippageBps": 50,
+            "priceImpactPct": "0.4",
+            "referrerAmount": "0",
+            "actualInputAmount": "1000000000",
+            "routePlan": [
+              {
+                "poolId": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+                "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "outputMint": "So11111111111111111111111111111111111111112",
+                "feeMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "feeRate": 5,
+                "feeAmount": "500001",
+                "remainingAccounts": [
+                  "63PUeLjJjBCX1nvkruhPJygm7oSJyRgEdrtyhmvJ122H"
+                ],
+                "lastPoolPriceX64": "33926883453974407172"
+              },
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "1355052",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep"
+                ],
+                "lastPoolPriceX64": "4406229279950408906"
+              }
+            ]
+          }
+        },
+        "received": 1797030287
+      }
+    },
+    {
+      "symbol": "JUP",
+      "size": "10000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030286,
+        "status": 200,
+        "body": {
+          "id": "d841ce31-c471-49c1-a34e-1cec76184b90",
+          "success": true,
+          "version": "V1",
+          "data": {
+            "swapType": "BaseIn",
+            "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "inputAmount": "10000000000",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "outputAmount": "1913514997",
+            "otherAmountThreshold": "1903947422",
+            "slippageBps": 50,
+            "priceImpactPct": "2.09",
+            "referrerAmount": "0",
+            "actualInputAmount": "10000000000",
+            "routePlan": [
+              {
+                "poolId": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+                "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "outputMint": "So11111111111111111111111111111111111111112",
+                "feeMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                "feeRate": 5,
+                "feeAmount": "5000003",
+                "remainingAccounts": [
+                  "63PUeLjJjBCX1nvkruhPJygm7oSJyRgEdrtyhmvJ122H"
+                ],
+                "lastPoolPriceX64": "33641865774848519568"
+              },
+              {
+                "poolId": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+                "inputMint": "So11111111111111111111111111111111111111112",
+                "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                "feeMint": "So11111111111111111111111111111111111111112",
+                "feeRate": 4,
+                "feeAmount": "13422121",
+                "remainingAccounts": [
+                  "AeKMKv2sU8NnDn1ukBu6R1cQmYuqKtcTXYM892sNEwep"
+                ],
+                "lastPoolPriceX64": "4405655379192236995"
+              }
+            ]
+          }
+        },
+        "received": 1797030287
+      }
+    },
+    {
+      "symbol": "JUP",
+      "size": "100000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030286,
+        "status": 200,
+        "body": {
+          "id": "66265fde-52f1-42bd-af41-649c4722c4cd",
+          "success": false,
+          "version": "V1",
+          "msg": "INSUFFICIENT_LIQUIDITY"
+        },
+        "received": 1797030287
+      }
+    },
+    {
+      "symbol": "JUP",
+      "size": "1000000",
+      "quote": {
+        "url": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000000&slippageBps=50&txVersion=V0",
+        "started": 1797030287,
+        "status": 200,
+        "body": {
+          "id": "7a75a62a-2198-4f63-a44b-4715e281143e",
+          "success": false,
+          "version": "V1",
+          "msg": "INSUFFICIENT_LIQUIDITY"
+        },
+        "received": 1797030295
+      }
+    }
+  ]
+}

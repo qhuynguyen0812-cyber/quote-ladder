@@ -12,6 +12,8 @@ Open `demo/index.html` in any modern browser after downloading the project. The 
 2. Set the budget to 30 bp. Only the 1 and 10 WSOL samples pass. No claim is made about unmeasured sizes between samples.
 3. Switch to JUP and restore 100 bp. The 1,000 JUP sample passes. The 10,000 JUP sample returns a quote outside the budget. Raydium returned INSUFFICIENT_LIQUIDITY for 100,000 and 1,000,000 JUP. Use Inspect to see a pool link or the venue's reason.
 
+4. Switch **Inspect scan** to the second observation. At 100 bp, the largest qualifying WSOL sample changes from 1,000 WSOL to 100 WSOL. **Same order, two scans** shows both outcomes at each shared size as you move the slider. **Download evidence** follows the scan you select. The panels use each observation’s own market prices, timestamp and venue response.
+
 ![WSOL sale sizes and budget](screenshots/wsol.png)
 ![JUP sizes, including missing quotes](screenshots/jup.png)
 
@@ -23,6 +25,7 @@ Python 3.10+ with the standard library. No wallet, account, external package or 
 python -m unittest -v
 python ladder.py replay --input demo/evidence.json --out scan-replay
 python ladder.py capture --out scan-new
+python ladder.py replay --input demo/evidence.json --compare-with demo/comparison-evidence.json --out scan-pair
 ```
 
 To test a proposed order size, use e.g. `python ladder.py capture --sizes WSOL=0.5,5,50 --sizes JUP=250,2500 --out scan-custom`. Each size is validated in integer token units. Up to eight distinct sizes per asset are supported.

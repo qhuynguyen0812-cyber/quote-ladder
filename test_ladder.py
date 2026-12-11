@@ -104,6 +104,24 @@ class RecordedQuotes(unittest.TestCase):
             self.assertEqual(self.bundle,json.loads((Path(folder)/'evidence.json').read_text()))
             self.assertNotIn('__DATA__',(Path(folder)/'index.html').read_text(encoding='utf-8'))
 
+    def test_paired_scan_preserves_each_observation(self):
+        second=copy.deepcopy(self.bundle)
+        candidate=second['quotes'][0]
+        candidate['size']='1.000000000'
+        candidate['quote']['body']={'success':False,'msg':'INSUFFICIENT_LIQUIDITY'}
+        with tempfile.TemporaryDirectory() as folder:
+            dest=Path(folder)
+            build(self.bundle,dest,second)
+            self.assertEqual(json.loads((dest/'comparison-evidence.json').read_text()),second)
+            self.assertEqual(json.loads((dest/'evidence.json').read_text()),self.bundle)
+            html=(dest/'index.html').read_text(encoding='utf-8')
+            model=json.loads(html.split('<script id="data" type="application/json">')[1].split('</script>')[0])
+            left,right=model['rows'][0],model['comparison']['rows'][0]
+            self.assertEqual(left['status'],'Quoted')
+            self.assertEqual(right['status'],'No quote')
+            self.assertEqual(left['inputUnits'],right['inputUnits'])
+            self.assertNotIn('budgetNeeded',right)
+
 
 class OrderSizes(unittest.TestCase):
     def test_fractional_and_sorted(self):

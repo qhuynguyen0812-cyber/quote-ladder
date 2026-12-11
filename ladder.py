@@ -146,6 +146,10 @@ def score(bundle,sample):
     sym=sample["symbol"]
     result={"symbol":sym,"size":sample["size"],"status":"Unavailable"}
     try:
+        size=Decimal(sample["size"])
+        require(size.is_finite() and size>0,"Invalid order size")
+        required=base_units(size, sym)
+        result["inputUnits"]=str(required)
         raw=sample["quote"]
         mint_check(bundle,sym)
         mint_check(bundle,"USDC")
@@ -156,9 +160,6 @@ def score(bundle,sample):
             return result
         require(d.get("success") is True,"Quote response missing success")
         q=d["data"]
-        size=Decimal(sample["size"])
-        require(size.is_finite() and size>0,"Invalid order size")
-        required=base_units(size, sym)
         require(q["swapType"]=="BaseIn" and q["inputMint"]==ASSETS[sym][1]
                 and q["outputMint"]==ASSETS["USDC"][1] and Decimal(q["inputAmount"])==required
                 and Decimal(q.get("actualInputAmount",q["inputAmount"]))==required,"Quote identity or size mismatch")
@@ -181,30 +182,40 @@ def score(bundle,sample):
         # ceil(10000 * (1 - minimum/reference)) without rounding the reference.
         ratio = Fraction(minimum) * Fraction(usd) / (Fraction(size) * Fraction(p))
         needed = 10000 - floor_ratio(10000 * ratio)
-        result.update(status="Quoted",inputUnits=str(required),ref=str(ref),expected=str(expected),minimum=str(minimum),
+        result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
                       gap=str(gap),budgetNeeded=needed,quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
                       pools=[h["poolId"] for h in route],at=raw["received"],quoteUrl=raw["url"])
     except (ValueError,KeyError,TypeError,IndexError,InvalidOperation,ArithmeticError) as err:
         result["reason"]=str(err) or type(err).__name__
     return result
 
-def build(bundle, dest):
+def describe_scan(bundle):
     require(bundle["version"]==1,"Unsupported evidence version")
+    require(bundle["quotes"],"Scan has no samples")
     rows=[score(bundle,r) for r in bundle["quotes"]]
-    data={"rows":rows,"when":max(s["quote"]["received"] for s in bundle["quotes"]),
+    return {"rows":rows,"when":max(s["quote"]["received"] for s in bundle["quotes"]),
           "slot":bundle["mints"].get("body",{}).get("result",{}).get("context",{}).get("slot"),
           "priceUrl":bundle["prices"]["url"],"slippage":SLIPPAGE}
+
+def build(bundle, dest, comparison=None):
+    data=describe_scan(bundle)
+    if comparison is not None:
+        data["comparison"]=describe_scan(comparison)
     dest.mkdir(parents=True,exist_ok=True)
     (dest/"evidence.json").write_text(json.dumps(bundle,indent=2,allow_nan=False),encoding="utf-8")
+    if comparison is not None:
+        (dest/"comparison-evidence.json").write_text(json.dumps(comparison,indent=2,allow_nan=False),encoding="utf-8")
     template=(HERE/"template.html").read_text(encoding="utf-8")
     (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8")
-    return rows
+    return data["rows"]
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode",choices=["capture","replay"])
     parser.add_argument("--input",type=Path,default=HERE/"demo/evidence.json")
     parser.add_argument("--out",type=Path,default=HERE/"demo")
+    parser.add_argument("--compare-with",type=Path,metavar="EVIDENCE.json",
+                        help="Include another recorded scan for comparison at the same order sizes")
     parser.add_argument("--sizes",action="append",default=[],metavar="SYMBOL=n,n",
                         help="Override one asset's sample sizes for a fresh capture (repeat per asset)")
     args=parser.parse_args()
@@ -215,6 +226,7 @@ if __name__=="__main__":
     except ValueError as err:
         parser.error(str(err))
     evidence=capture(sizes) if args.mode=="capture" else json.loads(args.input.read_text(encoding="utf-8"))
-    for row in build(evidence,args.out):
+    comparison=json.loads(args.compare_with.read_text(encoding="utf-8")) if args.compare_with else None
+    for row in build(evidence,args.out,comparison):
         print(row["symbol"],row["size"],row["status"],row.get("gap",row.get("reason","")))
 
