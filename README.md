@@ -4,6 +4,8 @@ A Solana treasury has an order size and a maximum tolerable shortfall. How large
 
 [Open the interactive demo](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/) · [Inspect the source observations](demo/evidence.json)
 
+**What changed between scans?** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
+
 ## Try the recorded scan
 
 Open `demo/index.html` in any modern browser after downloading the project. The page, chart, filters and inspector run offline. Online links open the data providers. Alternatively, from the project folder run `python -m http.server 8000` and visit `http://localhost:8000/demo/`.
