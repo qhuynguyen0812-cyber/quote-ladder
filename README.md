@@ -6,6 +6,19 @@ A Solana treasury has an order size and a maximum tolerable shortfall. How large
 
 **What changed between scans?** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Why the 1,000 WSOL decision flipped
+
+In **Same order, two scans**, leave the order at 1,000 WSOL and the shortfall limit at 100 bp. Each scan has its own CoinGecko cross-rate. The required amount is 99% of that reference, rounded up to the smallest USDC unit.
+
+| Recorded scan | Required USDC | Raydium minimum | Difference in USDC | First passing limit |
+|---|---:|---:|---:|---:|
+| [First](demo/evidence.json) | 57,288.268899 | 57,475.353608 | +187.084709 | 68 bp |
+| [Second](demo/comparison-evidence.json) | 56,541.163860 | 56,494.153488 | −47.010372 | 109 bp |
+
+Move the slider from 108 to 109 bp. The second scan now qualifies because the required amount fell. The venue minimum stays fixed. Select the 100,000 JUP order to see why a missing quote has no cash difference.
+
+![One order compared with the cash target at two observation times](screenshots/cash-target.png)
+
 ## Try the recorded scan
 
 Open `demo/index.html` in any modern browser after downloading the project. The page, chart, filters and inspector run offline. Online links open the data providers. Alternatively, from the project folder run `python -m http.server 8000` and visit `http://localhost:8000/demo/`.
@@ -13,7 +26,6 @@ Open `demo/index.html` in any modern browser after downloading the project. The 
 1. Choose WSOL and leave the budget at 100 bp. The largest passing sample is 1,000 WSOL. Its minimum was 57,475.353608 USDC against a reference of 57,866.938281 USDC. The 10,000 WSOL quote's minimum was 969.01 bp below the reference.
 2. Set the budget to 30 bp. Only the 1 and 10 WSOL samples pass. No claim is made about unmeasured sizes between samples.
 3. Switch to JUP and restore 100 bp. The 1,000 JUP sample passes. The 10,000 JUP sample returns a quote outside the budget. Raydium returned INSUFFICIENT_LIQUIDITY for 100,000 and 1,000,000 JUP. Use Inspect to see a pool link or the venue's reason.
-
 4. Switch **Inspect scan** to the second observation. At 100 bp, the largest qualifying WSOL sample changes from 1,000 WSOL to 100 WSOL. **Same order, two scans** shows both outcomes at each shared size as you move the slider. **Download evidence** follows the scan you select. The panels use each observation’s own market prices, timestamp and venue response.
 
 ![WSOL sale sizes and budget](screenshots/wsol.png)
@@ -44,7 +56,7 @@ The collector checks the Solana mainnet genesis hash. A finalized getMultipleAcc
 
 ## Calculation and limits
 
-Reference in USDC = quantity × CoinGecko input USD / CoinGecko USDC USD. Quoted minimum and expected output come from Raydium in integer base units. Both are converted with the finalized USDC decimals. Minimum-output gap in bp = 10,000 × (1 − minimum / reference). Negative values are preserved. The collector uses decimal arithmetic and rounds the threshold **up** to a whole bp when classifying a sample; displayed rounded figures never decide eligibility. Tests independently compute the boundary using exact rational arithmetic.
+Reference in USDC = quantity × CoinGecko input USD / CoinGecko USDC USD. Quoted minimum and expected output come from Raydium in integer base units. Both are converted with the finalized USDC decimals. Minimum-output gap in bp = 10,000 × (1 − minimum / reference). Negative values are preserved. The collector uses decimal arithmetic and rounds the threshold **up** to a whole bp when classifying a sample; displayed rounded figures never decide eligibility. The cash view rounds the required minimum up to the smallest USDC unit using integer arithmetic. The replay accepts a quote only when the recorded request matches the order, all quantities are whole base units in range and the venue minimum equals the quoted output times 0.995 rounded down to whole units. A different rounding convention is flagged for review. Tests independently check all 501 slider settings against the 16 valid recorded quotes using exact rational arithmetic.
 
 The venue's 50 bp slippage setting applies to the venue quote. The dashboard's adjustable budget applies to the external market reference. Market movement and venue differences affect the gap. The quotes at different sizes are independent, may overlap in liquidity and can expire. They cannot be added together. Minimum output depends on successful execution. Missing quotes, network fees, account costs, slippage beyond a failing limit and unsampled sizes are outside the estimate. Only the two named SPL assets and USDC are supported.
 

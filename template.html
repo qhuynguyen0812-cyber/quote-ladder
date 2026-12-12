@@ -2,16 +2,38 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quote Ladder · Solana order sizing</title>
 <style>
 :root{color-scheme:light;--ink:#172a27;--dim:#52635d;--line:#d3dad3;--paper:#f6f7f2;--blue:#2456c7;--green:#075542;--orange:#9f421c}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Source Sans 3","Segoe UI",sans-serif}header,main,footer{max-width:1160px;margin:auto;padding:20px clamp(16px,4vw,52px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}header b{font-size:23px;letter-spacing:-1px}a{color:#214eb4}h1,h2,p{margin:0}h1{font:600 clamp(34px,5vw,60px)/1.04 Georgia,serif;letter-spacing:-2px;margin:12px 0}h2{font-size:21px}p{color:var(--dim)}main>section{margin:26px 0}.sub,.meta,small{font-size:14px;color:var(--dim)}.asset{display:flex;gap:7px;margin:14px 0}button{font:inherit;padding:7px 15px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:white}.controls{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:end}.controls label{font-weight:600}input{width:100%;accent-color:var(--blue)}.result{padding:24px 28px;background:#e0eee1;border-left:5px solid #247655;border-radius:5px}.result output{display:block;font:600 clamp(32px,5vw,54px)/1.2 Georgia,serif}.result p{margin-top:7px;color:#364d42}.pane{padding:22px;background:#fff;border:1px solid var(--line);border-radius:8px}.chart{display:grid;gap:8px;margin:16px 0}.row{display:grid;grid-template-columns:84px 1fr 82px;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.bar{height:16px;background:#eef0ed;position:relative;overflow:hidden}.fill{position:absolute;height:100%;background:#37826d}.miss .fill{background:#cb8265}.marker{position:absolute;border-left:2px dashed #152e53;height:100%}.num{text-align:right}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums}td,th{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:13px;color:var(--dim)}th:first-child,td:first-child{text-align:left}table button{padding:3px 9px;font-size:14px}.focus{margin-top:16px;border-left:3px solid #637ea4;padding-left:14px;overflow-wrap:anywhere}.focus a{margin-right:10px}details{margin-top:20px}summary{cursor:pointer;font-weight:600}details p{margin:9px 0}.meta{display:flex;gap:14px;flex-wrap:wrap}footer{border-top:1px solid var(--line)}@media(max-width:650px){.controls{grid-template-columns:1fr}.pane,.result{padding:16px}.row{grid-template-columns:62px 1fr 72px;font-size:14px}header b{font-size:20px}main{padding-top:6px}}
+#orderpick[hidden],#cash[hidden]{display:none}#orderpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 12px}
+#orderpick select{font:inherit;font-weight:600;color:var(--ink);background:white;border:1px solid #99ada5;border-radius:5px;padding:6px 10px;max-width:100%}
+#cash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:10px}
+#cash article{padding:16px;border-radius:7px;background:#eff2f3;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cash .within{background:#e9f4ee;color:var(--green)}#cash .short{background:#fff0e7;color:#89320e}
+#cash strong{display:block;line-height:1.2;font-size:clamp(19px,2.2vw,26px);margin:5px 0 10px;letter-spacing:-.6px}
+#cash dl{margin:8px 0;font-size:14px;display:grid;grid-template-columns:1fr auto;gap:3px 8px;color:var(--ink)}
+#cash dd{margin:0;text-align:right}#cash small{color:#3b514c}
+@media(max-width:760px){#cash{grid-template-columns:1fr}#cash article{padding:12px}}
+@media(max-width:650px){
+ #comparison table,#comparison tbody,#comparison tr,#comparison td{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ #comparison thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #comparison td{padding:3px 0;border:0;font-size:14px}
+ #comparison td:first-child{font-weight:700;padding-top:10px}
+ #comparison td:last-child{border-bottom:1px solid var(--line);padding-bottom:10px}
+ #comparison td:nth-child(2)::before{content:"Scan 1 · ";color:var(--dim)}
+ #comparison td:nth-child(3)::before{content:"Scan 2 · ";color:var(--dim)}
+}
+@media(max-width:400px){#cash dl{grid-template-columns:1fr}#cash dd{text-align:left;font-weight:600}#orderpick{gap:5px}}
 </style>
 <header><b>Quote Ladder</b><a id="download" href="evidence.json" download>Download evidence</a></header>
 <main><section><h1>Size a sale into USDC</h1><p>Compare recorded Raydium minimums with a CoinGecko reference. Actual execution prices can differ.</p><div class="meta" id="stamp"></div></section>
 <div id="scan-picker" hidden><label for="scan">Inspect scan</label> <select id="scan" style="font:inherit;padding:5px;max-width:100%"></select></div>
 <section class="controls"><div><b>Asset to sell</b><div class="asset" id="pair"></div></div><div><label for="limit">Maximum shortfall from reference · <output id="budget"></output></label><input id="limit" type="range" min="0" max="500" step="1" value="100"><p class="sub">One basis point (bp) is 0.01%. The quotes use a fixed 50 bp slippage setting.</p></div></section>
 <section class="result" aria-live="polite"><b>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
-<section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><p class="sub">Each cell shows the minimum-output shortfall at that scan’s market reference. Only sizes sampled in both scans appear here.</p><div class="scroll"><table><thead><tr><th>Order size</th><th id="first-time"></th><th id="second-time"></th></tr></thead><tbody id="paired"></tbody></table></div><p class="sub" id="unpaired" hidden>No common order sizes for this asset.</p></section>
-<section class="pane"><h2>Minimum-output shortfall</h2><p class="sub">Dashed line: your limit. A negative gap means the quoted minimum exceeds the reference.</p><div class="chart" id="chart"></div></section>
+<section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select></div>
+<div id="cash" aria-live="polite"></div>
+<p id="cashnote" class="sub">All amounts in USDC. The required amount uses each scan’s CoinGecko rate and your limit, rounded up to the next whole micro-USDC when needed. Figures exclude network and account costs.</p>
+<p class="sub" style="margin-top:16px">Each cell shows the minimum-output shortfall at that scan’s market reference. Only sizes sampled in both scans appear here.</p><div class="scroll"><table><thead><tr><th>Order size</th><th id="first-time"></th><th id="second-time"></th></tr></thead><tbody id="paired"></tbody></table></div><p class="sub" id="unpaired" hidden>No common order sizes for this asset.</p></section>
+<section class="pane"><h2>Minimum-output shortfall</h2><p class="sub">The dashed line marks your limit. A negative gap means the quoted minimum exceeds the reference.</p><div class="chart" id="chart"></div></section>
 <section class="pane"><h2>Compare order sizes</h2><div class="scroll"><table><thead><tr><th id="units">Order size</th><th>Reference · USDC</th><th>Quote · USDC</th><th>Minimum · USDC</th><th>Min. gap</th><th>Details</th></tr></thead><tbody></tbody></table></div><div class="focus" id="focus" aria-live="polite"></div></section>
-<details><summary>Method and limits</summary><p>Reference USDC = input quantity × CoinGecko input price in USD ÷ CoinGecko USDC price in USD. Shortfall = (reference − Raydium minimum output) ÷ reference × 10,000. A market-wide price and a venue quote can differ even for a tiny sale. Change across order sizes also reflects routing and measurement time.</p><p>This saved scan contains independent quotes, not executed trades. Each quote can expire. Network fees, priority fees, account creation and wallet-specific costs are outside the estimate. A transaction can fail. Only the sampled sizes are evaluated; a passing sample does not establish a continuous safe range.</p><p>Quotes lacking usable routes or fresh reference data are excluded. Input and output mints and decimals are checked against finalized Solana mint accounts and CoinGecko mappings. Reference timestamps must precede the quote receipt by at most five minutes.</p></details>
+<details><summary>Method and limits</summary><p>Reference USDC = input quantity × CoinGecko input price in USD ÷ CoinGecko USDC price in USD. Shortfall = (reference − Raydium minimum output) ÷ reference × 10,000. A market-wide price and a venue quote can differ even for a tiny sale. Change across order sizes also reflects routing and measurement time.</p><p>This saved scan contains independent quotes, not executed trades. Each quote can expire. Network fees, priority fees, account creation and wallet-specific costs are outside the estimate. A transaction can fail. The cash comparison computes each target in integer USDC base units from the unrounded reference. At 100 bp, the target is 99% of the reference, rounded up to six decimals if necessary. Only the sampled sizes are evaluated; a passing sample does not establish a continuous safe range.</p><p>Quotes lacking usable routes or fresh reference data are excluded. Input and output mints and decimals are checked against finalized Solana mint accounts and CoinGecko mappings. Reference timestamps must precede the quote receipt by at most five minutes.</p></details>
 </main><footer>Market references by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>. Quotes by <a href="https://raydium.io/">Raydium</a>. <a id="price">Price source</a>.</footer>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -41,6 +63,31 @@ function detail(row){
  area.append(node('p','Quoted-output gap '+fmt(row.quotedGap,2)+' bp · Minimum-output gap '+fmt(row.gap,2)+' bp · Oldest reference '+row.age+' s at observation.'));
  row.pools.forEach((addr,i)=>{const a=node('a','Pool '+(i+1));a.href='https://explorer.solana.com/address/'+encodeURIComponent(addr);area.append(a)});
 }
+function cashText(units){
+ const abs=units<0n?-units:units;
+ return (abs/1000000n).toLocaleString('en-US')+'.'+(abs%1000000n).toString().padStart(6,'0');
+}
+function cashCard(row,index,budget){
+ const card=node('article','');
+ card.append(node('small','SCAN '+(index+1)+'  ·  '+utc(scans[index].when)));
+ if(row.status!=='Quoted'){
+  card.append(node('strong',row.status),node('p',row.reason));
+  return card;
+ }
+ const numerator=BigInt(row.refNumerator)*BigInt(10000-budget);
+ const denominator=BigInt(row.refDenominator)*10000n;
+ const required=(numerator+denominator-1n)/denominator;
+ const minimum=BigInt(row.floorUnits);
+ const balance=minimum-required;
+ card.className=balance>=0n?'within':'short';
+ const headline=balance===0n?'Exactly at the limit':cashText(balance)+(balance>0n?' above target':' below target');
+ const list=node('dl','');
+ list.append(node('dt','Required at '+budget+' bp'),node('dd',cashText(required)),
+             node('dt','Raydium minimum'),node('dd',cashText(minimum)));
+ card.append(node('strong',headline),list,node('small',row.budgetNeeded<=0?'Qualifies even at 0 bp':
+   'First qualifies at '+row.budgetNeeded+' bp'+(row.budgetNeeded>500?' (outside slider range)':'')));
+ return card;
+}
 function compareScans(budget){
  if(scans.length<2)return;
  const body=el('paired');body.replaceChildren();
@@ -58,6 +105,21 @@ function compareScans(budget){
   body.append(tr);
  }
  el('unpaired').hidden=body.childElementCount>0;
+ const picker=el('order'),cash=el('cash');
+ const prior=picker.value;
+ const available=shared[0].map(r=>symbol+':'+r.inputUnits);
+ const key=available.join('|');
+ if(picker.dataset.options!==key){
+  picker.dataset.options=key;
+  picker.replaceChildren(...shared[0].map((r,i)=>new Option(quantity(r.size)+' '+symbol,available[i])));
+  const preferred=shared[0].findIndex(r=>r.size==='1000');
+  if(available.includes(prior))picker.value=prior;
+  else if(preferred>=0)picker.selectedIndex=preferred;
+ }
+ const chosen=picker.selectedIndex;
+ el('orderpick').hidden=el('cashnote').hidden=cash.hidden=chosen<0;
+ cash.replaceChildren();
+ if(chosen>=0)shared.forEach((rows,i)=>cash.append(cashCard(rows[chosen],i,budget)));
  const labels=shared.map(rows=>{
   const quotes=rows.filter(r=>r.status==='Quoted');
   const pass=largestWithin(quotes,budget);
@@ -97,5 +159,6 @@ function render(){
  if(rows.length)detail(selected||best||rows[0]);
  else el('focus').textContent='This asset was not sampled in the selected scan.';
 }
+el('order').onchange=()=>compareScans(Number(el('limit').value));
 el('limit').oninput=render;render();
 </script></html>

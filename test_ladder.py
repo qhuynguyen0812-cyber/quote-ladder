@@ -76,6 +76,55 @@ class RecordedQuotes(unittest.TestCase):
                 s=copy.deepcopy(self.sample);s['quote']['body']['data'][key]=value
                 self.assertEqual(score(self.bundle,s)['status'],'Unavailable')
 
+    def test_floor_is_exact_to_one_micro_usdc(self):
+        observed=int(self.quote['otherAmountThreshold'])
+        for shift in (-1,1):
+            self.quote['otherAmountThreshold']=str(observed+shift)
+            self.assertEqual(self.verify()['status'],'Unavailable')
+
+    def test_amounts_are_whole_token_units_in_range(self):
+        for name in ('inputAmount','actualInputAmount','outputAmount','otherAmountThreshold'):
+            for value in (int(self.quote[name])+0.5, True, 2**64, '0', '-1', '1e9'):
+                with self.subTest(field=name, value=value):
+                    sample=copy.deepcopy(self.sample)
+                    sample['quote']['body']['data'][name]=value
+                    self.assertEqual(score(self.bundle,sample)['status'],'Unavailable')
+
+    def test_request_and_response_must_refer_to_the_same_order(self):
+        url=self.sample['quote']['url']
+        for altered in (url.replace('amount=1000000000','amount=9'),url+'&amount=1000000000',
+                        url.replace('Bps=50','Bps=20'),url.replace('raydium.io','example.org')):
+            self.sample['quote']['url']=altered
+            self.assertEqual(self.verify()['status'],'Unavailable')
+
+    def test_malformed_route_is_not_evidence(self):
+        self.quote['routePlan']=[None]
+        self.assertEqual(self.verify()['status'],'Unavailable')
+
+    def test_every_budget_for_both_scans_matches_the_cash_floor(self):
+        from fractions import Fraction
+        seen=0
+        for bundle in (self.bundle,json.loads((HERE/'demo/comparison-evidence.json').read_text())):
+            for sample in bundle['quotes']:
+                row=score(bundle,sample)
+                if sample['quote']['body'].get('success') is False:
+                    self.assertNotIn('floorUnits',row)
+                    continue
+                self.assertEqual(row['status'],'Quoted')
+                seen+=1
+                prices=bundle['prices']['body']
+                base=Fraction(str(prices[ASSETS[sample['symbol']][0]]['usd']))
+                usdc=Fraction(str(prices['usd-coin']['usd']))
+                reference=Fraction(sample['size'])*base*10**6/usdc
+                self.assertEqual(reference,Fraction(int(row['refNumerator']),int(row['refDenominator'])))
+                observed=int(sample['quote']['body']['data']['otherAmountThreshold'])
+                self.assertEqual(int(row['floorUnits']),observed)
+                for bp in range(501):
+                    raw=reference*(10000-bp)/10000
+                    required=-(-raw.numerator//raw.denominator)
+                    self.assertEqual(observed>=required,bp>=row['budgetNeeded'])
+        self.assertEqual(seen,16)
+
     def test_network_error_and_missing_route(self):
         self.sample['quote']['status']=429
         self.assertEqual(self.verify()['status'],'Unavailable')

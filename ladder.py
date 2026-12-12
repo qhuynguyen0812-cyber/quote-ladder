@@ -10,7 +10,7 @@ from math import floor as floor_ratio
 from pathlib import Path
 from time import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
@@ -142,6 +142,23 @@ def price(bundle,sym,when):
     require(value.is_finite() and value>0,"Invalid reference price")
     return value,age
 
+def token_units(value):
+    """Raydium amounts are integers in token base units. Never truncate."""
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,20}", value):
+        value = int(value)
+    require(type(value) is int and 0 < value < 2**64, "Expected positive u64 token units")
+    return value
+
+
+def validate_request(url, sym, required):
+    path = urlsplit(url)
+    params = parse_qs(path.query, keep_blank_values=True, strict_parsing=True)
+    require(path._replace(query="").geturl() == DEX and params == {
+        "inputMint": [ASSETS[sym][1]], "outputMint": [ASSETS["USDC"][1]],
+        "amount": [str(required)], "slippageBps": [str(SLIPPAGE)], "txVersion": ["V0"],
+    }, "Recorded quote request mismatch")
+
+
 def score(bundle,sample):
     sym=sample["symbol"]
     result={"symbol":sym,"size":sample["size"],"status":"Unavailable"}
@@ -153,6 +170,7 @@ def score(bundle,sample):
         raw=sample["quote"]
         mint_check(bundle,sym)
         mint_check(bundle,"USDC")
+        validate_request(raw["url"],sym,required)
         d=payload(raw,"Raydium")
         if d.get("success") is False:
             msg=str(d.get("msg") or d.get("message") or "No quote returned")
@@ -161,11 +179,12 @@ def score(bundle,sample):
         require(d.get("success") is True,"Quote response missing success")
         q=d["data"]
         require(q["swapType"]=="BaseIn" and q["inputMint"]==ASSETS[sym][1]
-                and q["outputMint"]==ASSETS["USDC"][1] and Decimal(q["inputAmount"])==required
-                and Decimal(q.get("actualInputAmount",q["inputAmount"]))==required,"Quote identity or size mismatch")
+                and q["outputMint"]==ASSETS["USDC"][1] and token_units(q["inputAmount"])==required
+                and token_units(q.get("actualInputAmount",q["inputAmount"]))==required,"Quote identity or size mismatch")
         require(q["slippageBps"]==SLIPPAGE,"Slippage setting mismatch")
-        out=int(q["outputAmount"]); floor=int(q["otherAmountThreshold"])
-        require(out>0 and 0<floor<=out and abs(out*(10000-SLIPPAGE)-floor*10000)<=10000,
+        out=token_units(q["outputAmount"])
+        floor=token_units(q["otherAmountThreshold"])
+        require(floor == out*(10000-SLIPPAGE)//10000,
                 "Inconsistent minimum output")
         route=q["routePlan"]; current=ASSETS[sym][1]
         for hop in route:
@@ -180,12 +199,15 @@ def score(bundle,sample):
         minimum=Decimal(floor)/10**ASSETS["USDC"][2]
         gap=(1-minimum/ref)*10000
         # ceil(10000 * (1 - minimum/reference)) without rounding the reference.
-        ratio = Fraction(minimum) * Fraction(usd) / (Fraction(size) * Fraction(p))
+        ref_units = Fraction(size) * Fraction(p) * 10**ASSETS["USDC"][2] / Fraction(usd)
+        ratio = floor / ref_units
         needed = 10000 - floor_ratio(10000 * ratio)
+        result.update(floorUnits=str(floor),refNumerator=str(ref_units.numerator),
+                      refDenominator=str(ref_units.denominator))
         result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
                       gap=str(gap),budgetNeeded=needed,quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
                       pools=[h["poolId"] for h in route],at=raw["received"],quoteUrl=raw["url"])
-    except (ValueError,KeyError,TypeError,IndexError,InvalidOperation,ArithmeticError) as err:
+    except (ValueError,KeyError,TypeError,IndexError,AttributeError,InvalidOperation,ArithmeticError) as err:
         result["reason"]=str(err) or type(err).__name__
     return result
 
