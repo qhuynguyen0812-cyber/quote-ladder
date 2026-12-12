@@ -172,6 +172,56 @@ class RecordedQuotes(unittest.TestCase):
             self.assertNotIn('budgetNeeded',right)
 
 
+    def test_missing_or_fractional_update_cannot_change_a_decision(self):
+        stamp=self.sample["quote"]["received"]
+        for value in (stamp+0.25, stamp-0.5, None, True, str(stamp)):
+            self.bundle["prices"]["body"]["wrapped-solana"]["last_updated_at"]=value
+            self.assertEqual(self.verify()["status"],"Unavailable")
+
+    def test_scan_rejects_ambiguous_sizes_even_with_different_spellings(self):
+        clone=copy.deepcopy(self.sample)
+        clone["size"]="1.000000000"
+        self.bundle["quotes"].append(clone)
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "Duplicate order size"):
+                build(self.bundle, Path(folder))
+            self.assertFalse((Path(folder)/"index.html").exists())
+
+    def test_bad_scan_time_cannot_break_the_generated_page(self):
+        for bad in (None, True, -1, 10**16, 123.1):
+            self.sample["quote"]["received"]=bad
+            with tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(ValueError, "Invalid scan timestamp"):
+                    build(self.bundle, Path(folder))
+
+    def test_invalid_start_time_only_excludes_that_row(self):
+        self.sample["quote"]["started"]=self.sample["quote"]["received"]-0.5
+        self.assertEqual(self.verify()["status"],"Unavailable")
+        self.assertEqual(score(self.bundle,self.bundle["quotes"][1])["status"],"Quoted")
+
+    def test_which_side_of_the_target_changes_in_the_two_scans(self):
+        from fractions import Fraction
+        second=json.loads((HERE/"demo/comparison-evidence.json").read_text())
+        found=set()
+        for bundle in (self.bundle,second):
+            for sample in bundle["quotes"]:
+                row=score(bundle,sample)
+                if row["status"]!="Quoted":
+                    self.assertNotIn("outputUnits",row)
+                    continue
+                raw=sample["quote"]["body"]["data"]
+                self.assertEqual(row["outputUnits"],str(raw["outputAmount"]))
+                ref=Fraction(int(row["refNumerator"]),int(row["refDenominator"]))
+                for limit in range(501):
+                    target=ref*(10000-limit)/10000
+                    output=int(row["outputUnits"])
+                    minimum=int(row["floorUnits"])
+                    self.assertLessEqual(minimum,output)
+                    self.assertEqual(minimum>=target,row["budgetNeeded"]<=limit)
+                    found.add((minimum>=target,output>=target))
+        self.assertEqual(found,{(False,False),(False,True),(True,True)})
+
+
 class OrderSizes(unittest.TestCase):
     def test_fractional_and_sorted(self):
         self.assertEqual(order_sizes(["WSOL=5,0.000000001"])["WSOL"],[Decimal("0.000000001"),5])

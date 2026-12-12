@@ -136,7 +136,9 @@ def mint_check(bundle, sym):
 
 def price(bundle,sym,when):
     reading=payload(bundle["prices"],"CoinGecko prices")[ASSETS[sym][0]]
-    age=when-int(reading["last_updated_at"])
+    updated=reading["last_updated_at"]
+    require(type(updated) is int and updated > 0, "Expected integer reference timestamp")
+    age=when-updated
     require(0 <= age <= MAX_AGE,"Reference outside five-minute window")
     value=Decimal(str(reading["usd"]))
     require(value.is_finite() and value>0,"Invalid reference price")
@@ -191,6 +193,8 @@ def score(bundle,sample):
             require(hop["inputMint"]==current and hop["poolId"],"Inconsistent route")
             current=hop["outputMint"]
         require(route and current==ASSETS["USDC"][1],"Incomplete route")
+        require(all(type(raw[field]) is int and raw[field]>0 for field in ("started","received")),
+                "Invalid observation timestamp")
         require(0<=raw["received"]-raw["started"]<=30,"Quote observation took over 30 seconds")
         p,age1=price(bundle,sym,raw["received"])
         usd,age2=price(bundle,"USDC",raw["received"])
@@ -202,7 +206,7 @@ def score(bundle,sample):
         ref_units = Fraction(size) * Fraction(p) * 10**ASSETS["USDC"][2] / Fraction(usd)
         ratio = floor / ref_units
         needed = 10000 - floor_ratio(10000 * ratio)
-        result.update(floorUnits=str(floor),refNumerator=str(ref_units.numerator),
+        result.update(outputUnits=str(out),floorUnits=str(floor),refNumerator=str(ref_units.numerator),
                       refDenominator=str(ref_units.denominator))
         result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
                       gap=str(gap),budgetNeeded=needed,quotedGap=str((1-expected/ref)*10000),age=max(age1,age2),
@@ -215,7 +219,12 @@ def describe_scan(bundle):
     require(bundle["version"]==1,"Unsupported evidence version")
     require(bundle["quotes"],"Scan has no samples")
     rows=[score(bundle,r) for r in bundle["quotes"]]
-    return {"rows":rows,"when":max(s["quote"]["received"] for s in bundle["quotes"]),
+    keys=[(r["symbol"], r["inputUnits"]) for r in rows if "inputUnits" in r]
+    require(len(keys)==len(set(keys)), "Duplicate order size in one scan")
+    times=[s["quote"].get("received") for s in bundle["quotes"]]
+    require(all(type(stamp) is int and 0<stamp<=253402300799 for stamp in times),
+            "Invalid scan timestamp")
+    return {"rows":rows,"when":max(times),
           "slot":bundle["mints"].get("body",{}).get("result",{}).get("context",{}).get("slot"),
           "priceUrl":bundle["prices"]["url"],"slippage":SLIPPAGE}
 

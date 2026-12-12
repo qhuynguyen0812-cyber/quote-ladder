@@ -15,7 +15,9 @@ In **Same order, two scans**, leave the order at 1,000 WSOL and the shortfall li
 | [First](demo/evidence.json) | 57,288.268899 | 57,475.353608 | +187.084709 | 68 bp |
 | [Second](demo/comparison-evidence.json) | 56,541.163860 | 56,494.153488 | −47.010372 | 109 bp |
 
-Move the slider from 108 to 109 bp. The second scan now qualifies because the required amount fell. The venue minimum stays fixed. Select the 100,000 JUP order to see why a missing quote has no cash difference.
+Why did the second scan fall short? The venue quoted **56,778.043707 USDC**, which clears the target by 236.879847. Its fixed 50 bp allowance leaves a minimum 283.890219 below that quote, putting the minimum **47.010372 below the target**. This allowance describes a possible range of outcomes. It is neither a fee nor a measured trading loss.
+
+Choose **Try 109 bp** on the second card, then **Try 108 bp**. Both venue amounts stay fixed as the minimum crosses the moving target. Choose 10,000 WSOL to see an order where even the quote misses the target. Choose 100,000 JUP for a missing quote. No trade is placed.
 
 ![One order compared with the cash target at two observation times](screenshots/cash-target.png)
 
@@ -56,7 +58,7 @@ The collector checks the Solana mainnet genesis hash. A finalized getMultipleAcc
 
 ## Calculation and limits
 
-Reference in USDC = quantity × CoinGecko input USD / CoinGecko USDC USD. Quoted minimum and expected output come from Raydium in integer base units. Both are converted with the finalized USDC decimals. Minimum-output gap in bp = 10,000 × (1 − minimum / reference). Negative values are preserved. The collector uses decimal arithmetic and rounds the threshold **up** to a whole bp when classifying a sample; displayed rounded figures never decide eligibility. The cash view rounds the required minimum up to the smallest USDC unit using integer arithmetic. The replay accepts a quote only when the recorded request matches the order, all quantities are whole base units in range and the venue minimum equals the quoted output times 0.995 rounded down to whole units. A different rounding convention is flagged for review. Tests independently check all 501 slider settings against the 16 valid recorded quotes using exact rational arithmetic.
+Reference in USDC = quantity × CoinGecko input USD / CoinGecko USDC USD. Quoted minimum and expected output come from Raydium in integer base units. Both are converted with the finalized USDC decimals. Minimum-output gap in bp = 10,000 × (1 − minimum / reference). Negative values are preserved. The collector uses decimal arithmetic and rounds the threshold **up** to a whole bp when classifying a sample; displayed rounded figures never decide eligibility. The cash view rounds the required minimum up to the smallest USDC unit using integer arithmetic. The replay accepts a quote only when the recorded request matches the order, all quantities are whole base units in range and the venue minimum equals the quoted output times 0.995 rounded down to whole units. A different rounding convention is flagged for review. A scan with duplicate sizes for the same asset is rejected so neither observation can silently replace the other. Tests independently check all 501 slider settings against the 16 valid recorded quotes using exact rational arithmetic.
 
 The venue's 50 bp slippage setting applies to the venue quote. The dashboard's adjustable budget applies to the external market reference. Market movement and venue differences affect the gap. The quotes at different sizes are independent, may overlap in liquidity and can expire. They cannot be added together. Minimum output depends on successful execution. Missing quotes, network fees, account costs, slippage beyond a failing limit and unsampled sizes are outside the estimate. Only the two named SPL assets and USDC are supported.
 

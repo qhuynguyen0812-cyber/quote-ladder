@@ -6,6 +6,9 @@
 #orderpick select{font:inherit;font-weight:600;color:var(--ink);background:white;border:1px solid #99ada5;border-radius:5px;padding:6px 10px;max-width:100%}
 #cash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:10px}
 #cash article{padding:16px;border-radius:7px;background:#eff2f3;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cash .diagnosis{display:block;margin:10px 0 2px;font-weight:600;font-size:15px;color:inherit}
+#cash .boundary{font-size:14px;border:1px solid currentColor;color:inherit;background:transparent;padding:5px 11px;margin:9px 0 0}
+#cash .boundary:hover{background:#ffffff9c}
 #cash .within{background:#e9f4ee;color:var(--green)}#cash .short{background:#fff0e7;color:#89320e}
 #cash strong{display:block;line-height:1.2;font-size:clamp(19px,2.2vw,26px);margin:5px 0 10px;letter-spacing:-.6px}
 #cash dl{margin:8px 0;font-size:14px;display:grid;grid-template-columns:1fr auto;gap:3px 8px;color:var(--ink)}
@@ -29,7 +32,7 @@
 <section class="result" aria-live="polite"><b>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
 <section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select></div>
 <div id="cash" aria-live="polite"></div>
-<p id="cashnote" class="sub">All amounts in USDC. The required amount uses each scan’s CoinGecko rate and your limit, rounded up to the next whole micro-USDC when needed. Figures exclude network and account costs.</p>
+<p id="cashnote" class="sub">All figures in USDC before network and account costs. Raydium’s 50 bp allowance separates the quote from the minimum. It is not a fee. Changing your limit moves only the target, rounded up to one micro-USDC.</p>
 <p class="sub" style="margin-top:16px">Each cell shows the minimum-output shortfall at that scan’s market reference. Only sizes sampled in both scans appear here.</p><div class="scroll"><table><thead><tr><th>Order size</th><th id="first-time"></th><th id="second-time"></th></tr></thead><tbody id="paired"></tbody></table></div><p class="sub" id="unpaired" hidden>No common order sizes for this asset.</p></section>
 <section class="pane"><h2>Minimum-output shortfall</h2><p class="sub">The dashed line marks your limit. A negative gap means the quoted minimum exceeds the reference.</p><div class="chart" id="chart"></div></section>
 <section class="pane"><h2>Compare order sizes</h2><div class="scroll"><table><thead><tr><th id="units">Order size</th><th>Reference · USDC</th><th>Quote · USDC</th><th>Minimum · USDC</th><th>Min. gap</th><th>Details</th></tr></thead><tbody></tbody></table></div><div class="focus" id="focus" aria-live="polite"></div></section>
@@ -78,14 +81,33 @@ function cashCard(row,index,budget){
  const denominator=BigInt(row.refDenominator)*10000n;
  const required=(numerator+denominator-1n)/denominator;
  const minimum=BigInt(row.floorUnits);
+ const output=BigInt(row.outputUnits);
  const balance=minimum-required;
  card.className=balance>=0n?'within':'short';
  const headline=balance===0n?'Exactly at the limit':cashText(balance)+(balance>0n?' above target':' below target');
  const list=node('dl','');
  list.append(node('dt','Required at '+budget+' bp'),node('dd',cashText(required)),
+             node('dt','Raydium quote'),node('dd',cashText(output)),
              node('dt','Raydium minimum'),node('dd',cashText(minimum)));
- card.append(node('strong',headline),list,node('small',row.budgetNeeded<=0?'Qualifies even at 0 bp':
+ const why=output<required?'The quote itself falls short.':
+           minimum<required?'The quote meets the target, but its minimum falls short.':
+           'The minimum covers the target.';
+ const diagnosis=node('p',why);
+ diagnosis.className='diagnosis';
+ card.append(node('strong',headline),list,diagnosis,node('small',row.budgetNeeded<=0?'Qualifies even at 0 bp':
    'First qualifies at '+row.budgetNeeded+' bp'+(row.budgetNeeded>500?' (outside slider range)':'')));
+ if(row.budgetNeeded>0&&row.budgetNeeded<=500){
+  const next=budget===row.budgetNeeded?budget-1:row.budgetNeeded;
+  const action=node('button','Try '+next+' bp');
+  action.className='boundary';
+  action.setAttribute('aria-label','Scan '+(index+1)+', set shortfall limit to '+next+' bp');
+  action.onclick=()=>{
+   el('limit').value=String(next);
+   render();
+   el('cash').children[index].querySelector('button').focus({preventScroll:true});
+  };
+  card.append(node('br',''),action);
+ }
  return card;
 }
 function compareScans(budget){
@@ -134,7 +156,12 @@ function largestWithin(quoted,budget){
 }
 function render(){
  el('stamp').textContent='Recorded '+utc(data.when)+' · Finalized mint check at slot '+(data.slot??'unavailable');
- el('price').href=data.priceUrl;
+ el('price').href='https://www.coingecko.com/en/api';
+ try{
+  const feed=new URL(data.priceUrl);
+  if(['https://api.coingecko.com','https://pro-api.coingecko.com'].includes(feed.origin)
+     &&feed.pathname==='/api/v3/simple/price'&&!feed.username&&!feed.password)el('price').href=feed.href;
+ }catch{}
  el('download').href=data===firstScan?'evidence.json':'comparison-evidence.json';
  const budget=Number(el('limit').value);el('budget').textContent=budget+' bp ('+fmt(budget/100)+'%)';
  [...el('pair').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(symbols[i]===symbol)));
