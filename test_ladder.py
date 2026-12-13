@@ -241,6 +241,96 @@ class RecordedQuotes(unittest.TestCase):
         self.assertEqual(found,{(False,False),(False,True),(True,True)})
 
 
+    def test_no_lookahead_between_reference_and_quote(self):
+        prices = self.bundle["prices"]
+        published = prices["body"]["wrapped-solana"]
+        quote = self.sample["quote"]
+        quote["started"] = prices["received"] + 1
+        for record, field, value in [
+            (prices, "received", quote["started"] + 1),
+            (prices, "started", prices["received"] + 1),
+            (prices, "received", True),
+            (published, "last_updated_at", prices["received"] + 1),
+        ]:
+            with self.subTest(field=field, value=value):
+                original = record[field]
+                record[field] = value
+                self.assertEqual(self.verify()["status"], "Unavailable")
+                record[field] = original
+        self.assertEqual(self.verify()["status"], "Quoted")
+
+    def test_reference_query_matches_source_assets_and_units(self):
+        prices = self.bundle["prices"]
+        url = prices["url"]
+        for wrong in (url.replace("=usd", "=eur"), url + "&vs_currencies=usd",
+                      url.replace("wrapped-solana", "solana"), url.replace("=true", "=false"),
+                      url.replace("api.coingecko.com", "example.org"), None):
+            with self.subTest(url=wrong):
+                prices["url"] = wrong
+                self.assertEqual(self.verify()["status"], "Unavailable")
+        prices["url"] = url.replace("api.coingecko.com", "pro-api.coingecko.com")
+        self.assertEqual(self.verify()["status"], "Quoted")
+
+    def test_reference_receipt_is_reproducible_for_each_order(self):
+        for filename in ("evidence.json", "comparison-evidence.json"):
+            bundle = json.loads((HERE / "demo" / filename).read_bytes())
+            prices = bundle["prices"]
+            for sample in bundle["quotes"]:
+                row = score(bundle, sample)
+                if row["status"] != "Quoted":
+                    self.assertNotIn("reference", row)
+                    continue
+                expected = {sym: prices["body"][ASSETS[sym][0]] for sym in (row["symbol"], "USDC")}
+                self.assertEqual(row["reference"], expected)
+                self.assertEqual(row["priceAt"], prices["received"])
+                self.assertEqual(row["at"], sample["quote"]["received"])
+                self.assertEqual(row["age"], max(row["at"]-x["last_updated_at"] for x in expected.values()))
+
+    def test_incomplete_mint_evidence_never_passes(self):
+        from ladder import describe_scan
+        for value in (None, {}, {"context": None}, {"context": {"slot": True}}):
+            self.bundle["mints"]["body"]["result"] = value
+            scan = describe_scan(self.bundle)
+            self.assertIsNone(scan["slot"])
+            self.assertTrue(all(r["status"] == "Unavailable" for r in scan["rows"]))
+
+    def test_finalized_slot_and_initialized_flag_are_required(self):
+        actual = self.bundle["mints"]["body"]["result"]
+        for slot in (None, False, 0, -1, 0.5, "480051154"):
+            actual["context"]["slot"] = slot
+            self.assertEqual(self.verify()["status"], "Unavailable")
+        actual["context"]["slot"] = 480051154
+        actual["value"][0]["data"]["parsed"]["info"]["isInitialized"] = "false"
+        self.assertEqual(self.verify()["status"], "Unavailable")
+
+    def test_corrupt_route_or_size_excludes_only_that_order(self):
+        from ladder import describe_scan
+        hop = self.quote["routePlan"][0]
+        for record, key, bad in [(hop, "poolId", "?"), (hop, "poolId", {}),
+                                 (hop, "poolId", "1"*44), (self.sample, "size", True),
+                                 (self.sample, "size", "1e900000")]:
+            original = record[key]
+            record[key] = bad
+            rows = describe_scan(self.bundle)["rows"]
+            self.assertEqual(rows[0]["status"], "Unavailable")
+            self.assertEqual(rows[1]["status"], "Quoted")
+            record[key] = original
+
+    def test_bad_or_missing_sample_fails_before_writing_output(self):
+        from ladder import describe_scan
+        for invalid in (None, {}, {"symbol":"WSOL", "size":"1"}, {"symbol":"USD","size":"1","quote":{}}):
+            self.bundle["quotes"][0] = invalid
+            with self.assertRaisesRegex(ValueError, "Invalid sample"):
+                describe_scan(self.bundle)
+
+    def test_unavailable_prices_have_no_link_or_computed_budget(self):
+        from ladder import describe_scan
+        for missing in ({}, {"status":429}, None, {"url":"https://example.org", "status":200}):
+            self.bundle["prices"] = missing
+            scan = describe_scan(self.bundle)
+            self.assertIsNone(scan["priceUrl"])
+            self.assertFalse(any("budgetNeeded" in r for r in scan["rows"]))
+
 class OrderSizes(unittest.TestCase):
     def test_fractional_and_sorted(self):
         self.assertEqual(order_sizes(["WSOL=5,0.000000001"])["WSOL"],[Decimal("0.000000001"),5])

@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 CG = "https://api.coingecko.com/api/v3"
+CG_PRO = "https://pro-api.coingecko.com/api/v3"
 RPC = "https://api.mainnet-beta.solana.com"
 DEX = "https://transaction-v1.raydium.io/compute/swap-base-in"
 GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
@@ -27,6 +28,9 @@ ASSETS = {
 SIZES = {"WSOL": [1, 10, 100, 1000, 10000], "JUP": [100, 1000, 10000, 100000, 1000000]}
 SLIPPAGE = 50
 MAX_AGE = 300
+PRICE_QUERY = {"ids": ",".join(asset[0] for asset in ASSETS.values()),
+               "vs_currencies": "usd", "include_last_updated_at": "true", "precision": "full"}
+BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 def request(url, params=None, body=None, headers=None):
     url += ("?" + urlencode(params)) if params else ""
@@ -90,25 +94,24 @@ def capture(sizes):
         return {"symbol":symbol, "size":str(size), "quote":record}
     # Complete identity checks before capturing the time-sensitive quotes.
     key = os.getenv("COINGECKO_PRO_KEY")
-    cg = "https://pro-api.coingecko.com/api/v3" if key else CG
+    cg = CG_PRO if key else CG
     headers = {"x-cg-pro-api-key":key} if key else {}
-    ids = [v[0] for v in ASSETS.values()]
     chain = rpc("getGenesisHash", [])
     mints = rpc("getMultipleAccounts", [[v[1] for v in ASSETS.values()],
                                         {"encoding":"jsonParsed","commitment":"finalized"}])
     maps = {sym:request(cg+"/coins/"+identity[0], {"localization":"false","tickers":"false",
             "market_data":"false","community_data":"false","developer_data":"false"}, headers=headers)
             for sym,identity in ASSETS.items()}
-    price = request(cg+"/simple/price", {"ids":",".join(ids),"vs_currencies":"usd",
-                    "include_last_updated_at":"true","precision":"full"}, headers=headers)
+    price = request(cg+"/simple/price", PRICE_QUERY, headers=headers)
     pairs = [(sym,n) for sym,amounts in sizes.items() for n in amounts]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         quotes = list(pool.map(quote,pairs))
     # Store only the identity fields used. Quote bodies and timestamps remain intact.
     for record in maps.values():
         data = record.get("body", {})
-        if data:
-            record["body"] = {"id":data.get("id"),"solana":data.get("detail_platforms",{}).get("solana")}
+        if isinstance(data, dict) and data:
+            networks = data.get("detail_platforms")
+            record["body"] = {"id": data.get("id"), "solana": networks.get("solana") if isinstance(networks, dict) else None}
     return {"version":1,"chain":chain,"mints":mints,"mapping":maps,"prices":price,"quotes":quotes}
 
 def require(condition, message):
@@ -119,6 +122,45 @@ def payload(record, title):
     require(record["status"] == 200, title+" unavailable (status "+str(record["status"])+")")
     return record["body"]
 
+def valid_slot(bundle):
+    try:
+        mints = bundle["mints"]
+        args = mints["request"]
+        if (mints["status"] != 200 or args["method"] != "getMultipleAccounts"
+                or args["params"][1].get("commitment") != "finalized"
+                or args["params"][1].get("encoding") != "jsonParsed"):
+            return None
+        slot = mints["body"]["result"]["context"]["slot"]
+        if type(slot) is int and 0 < slot < 2**53:
+            return slot
+    except (KeyError, TypeError, AttributeError, IndexError):
+        pass
+    return None
+
+
+def price_source(bundle):
+    """Only link a request the collector could have made for this basket."""
+    record = bundle.get("prices")
+    if isinstance(record, dict):
+        for host in (CG, CG_PRO):
+            expected = host + "/simple/price?" + urlencode(PRICE_QUERY)
+            if record.get("url") == expected:
+                return expected
+    return None
+
+
+def valid_address(text):
+    if not isinstance(text, str) or not 32 <= len(text) <= 44:
+        return False
+    number = 0
+    for char in text:
+        if char not in BASE58:
+            return False
+        number = number * 58 + BASE58.index(char)
+    leading = len(text) - len(text.lstrip("1"))
+    return leading + (number.bit_length() + 7) // 8 == 32
+
+
 def mint_check(bundle, sym):
     cid,mint,dp = ASSETS[sym]
     record = bundle["mapping"][sym]
@@ -128,20 +170,21 @@ def mint_check(bundle, sym):
     require(payload(bundle["chain"],"Solana genesis").get("result")==GENESIS,"Solana network mismatch")
     mints = bundle["mints"]
     position = mints["request"]["params"][0].index(mint)
-    require(mints["request"]["params"][1]["commitment"]=="finalized","Mint commitment mismatch")
+    require(valid_slot(bundle) is not None, "Missing finalized mint slot")
     acc = payload(mints,"Finalized mint metadata")["result"]["value"][position]
     parsed = acc["data"]["parsed"]
-    require(acc["owner"]==TOKEN and parsed["type"]=="mint" and parsed["info"]["isInitialized"]
+    require(acc["owner"]==TOKEN and parsed["type"]=="mint" and parsed["info"]["isInitialized"] is True
             and parsed["info"]["decimals"]==dp,"Onchain mint or decimals mismatch")
 
 def price(bundle,sym,when):
     reading=payload(bundle["prices"],"CoinGecko prices")[ASSETS[sym][0]]
     updated=reading["last_updated_at"]
-    require(type(updated) is int and updated > 0, "Expected integer reference timestamp")
+    require(type(updated) is int and 0 < updated <= bundle["prices"]["received"],
+            "Reference must be timestamped by price receipt")
     age=when-updated
     require(0 <= age <= MAX_AGE,"Reference outside five-minute window")
     value=Decimal(str(reading["usd"]))
-    require(value.is_finite() and value>0,"Invalid reference price")
+    require(value.is_finite() and value>0 and -40 <= value.adjusted() <= 40,"Invalid reference price")
     return value,age
 
 def token_units(value):
@@ -165,8 +208,12 @@ def score(bundle,sample):
     sym=sample["symbol"]
     result={"symbol":sym,"size":sample["size"],"status":"Unavailable"}
     try:
-        size=Decimal(sample["size"])
-        require(size.is_finite() and size>0,"Invalid order size")
+        require(sym in SIZES, "Unsupported input asset")
+        amount = sample["size"]
+        require(type(amount) in (str, int) and len(str(amount)) <= 40, "Invalid order size")
+        size=Decimal(amount)
+        require(size.is_finite() and size>0 and -ASSETS[sym][2] <= size.adjusted() <= 13,
+                "Invalid order size")
         required=base_units(size, sym)
         result["inputUnits"]=str(required)
         raw=sample["quote"]
@@ -189,13 +236,21 @@ def score(bundle,sample):
         require(floor == out*(10000-SLIPPAGE)//10000,
                 "Inconsistent minimum output")
         route=q["routePlan"]; current=ASSETS[sym][1]
+        require(isinstance(route, list), "Invalid route plan")
         for hop in route:
-            require(hop["inputMint"]==current and hop["poolId"],"Inconsistent route")
+            require(hop["inputMint"] == current and valid_address(hop["poolId"])
+                    and valid_address(hop["outputMint"]) and hop["outputMint"] != current,
+                    "Inconsistent route")
             current=hop["outputMint"]
         require(route and current==ASSETS["USDC"][1],"Incomplete route")
         require(all(type(raw[field]) is int and raw[field]>0 for field in ("started","received")),
                 "Invalid observation timestamp")
         require(0<=raw["received"]-raw["started"]<=30,"Quote observation took over 30 seconds")
+        require(price_source(bundle) is not None, "Unexpected CoinGecko price request")
+        prices = bundle["prices"]
+        require(all(type(prices.get(k)) is int for k in ("started", "received"))
+                and 0 < prices["started"] <= prices["received"] <= raw["started"],
+                "Reference must arrive before the quote request")
         p,age1=price(bundle,sym,raw["received"])
         usd,age2=price(bundle,"USDC",raw["received"])
         ref=size*p/usd
@@ -206,6 +261,11 @@ def score(bundle,sample):
         ref_units = Fraction(size) * Fraction(p) * 10**ASSETS["USDC"][2] / Fraction(usd)
         ratio = floor / ref_units
         needed = 10000 - floor_ratio(10000 * ratio)
+        result["reference"] = {
+            asset: {"usd": str(rate), "last_updated_at": raw["received"] - age}
+            for asset, rate, age in ((sym, p, age1), ("USDC", usd, age2))
+        }
+        result["priceAt"] = prices["received"]
         result.update(outputUnits=str(out),floorUnits=str(floor),refNumerator=str(ref_units.numerator),
                       refDenominator=str(ref_units.denominator))
         result.update(status="Quoted",ref=str(ref),expected=str(expected),minimum=str(minimum),
@@ -217,7 +277,11 @@ def score(bundle,sample):
 
 def describe_scan(bundle):
     require(bundle["version"]==1,"Unsupported evidence version")
-    require(bundle["quotes"],"Scan has no samples")
+    require(isinstance(bundle.get("quotes"), list) and bundle["quotes"], "Scan has no samples")
+    for i, sample in enumerate(bundle["quotes"], 1):
+        require(isinstance(sample, dict) and isinstance(sample.get("symbol"), str)
+                and sample["symbol"] in SIZES and "size" in sample and isinstance(sample.get("quote"), dict),
+                f"Invalid sample at row {i}")
     rows=[score(bundle,r) for r in bundle["quotes"]]
     keys=[(r["symbol"], r["inputUnits"]) for r in rows if "inputUnits" in r]
     require(len(keys)==len(set(keys)), "Duplicate order size in one scan")
@@ -225,8 +289,8 @@ def describe_scan(bundle):
     require(all(type(stamp) is int and 0<stamp<=253402300799 for stamp in times),
             "Invalid scan timestamp")
     return {"rows":rows,"when":max(times),
-          "slot":bundle["mints"].get("body",{}).get("result",{}).get("context",{}).get("slot"),
-          "priceUrl":bundle["prices"]["url"],"slippage":SLIPPAGE}
+          "slot":valid_slot(bundle),
+          "priceUrl":price_source(bundle),"slippage":SLIPPAGE}
 
 def build(bundle, dest, comparison=None):
     data=describe_scan(bundle)
@@ -237,7 +301,7 @@ def build(bundle, dest, comparison=None):
     if comparison is not None:
         (dest/"comparison-evidence.json").write_text(json.dumps(comparison,indent=2,allow_nan=False),encoding="utf-8")
     template=(HERE/"template.html").read_text(encoding="utf-8")
-    (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8")
+    (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8",newline="\n")
     return data["rows"]
 
 if __name__=="__main__":

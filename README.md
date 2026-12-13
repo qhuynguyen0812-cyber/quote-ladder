@@ -19,6 +19,8 @@ Why did the second scan fall short? The venue quoted **56,778.043707 USDC**, whi
 
 [Compare at 109 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=109&scan=2#comparison) and choose **Try 108 bp** on the second card. The last three rows show the quote’s margin, the change from quote to minimum and their sum. Right-click **Link to this comparison** to copy the asset, size, limit and scan in one URL. Both venue amounts stay fixed as the minimum crosses the moving target. Choose 10,000 WSOL to see an order where even the quote misses the target. Choose 100,000 JUP for a missing quote. No trade is placed.
 
+Expand **Check the reference** below either result to inspect the original USD prices of WSOL and USDC, their individual ages when that quote arrived, and the multiplication behind the cash target. Each card links to its own evidence file. The scan selector shows when the last response arrived. The two cards show when the selected order was observed.
+
 ![One order compared with the cash target at two observation times](screenshots/cash-target.png)
 
 ## Try the recorded scan
@@ -50,11 +52,15 @@ Open `scan-new/index.html` to inspect the new observations. A replay reads its J
 
 ## How CoinGecko API is used
 
-CoinGecko's coin-details endpoint binds each of the three asset IDs to its Solana contract and precision. Simple Price supplies USD prices **and update times for both sides**. The cross-rate divides the input USD price by the USDC USD price, so a move away from the dollar peg affects the comparison. The oldest reference age in the saved valid quotes was 34 seconds. Missing, future-dated or more-than-five-minute-old prices exclude a quote from sizing. [Data provided by CoinGecko](https://www.coingecko.com/en/api).
+CoinGecko's coin-details endpoint binds each of the three asset IDs to its Solana contract and precision. Simple Price supplies USD prices **and update times for both sides**. The cross-rate divides the input USD price by the USDC USD price, so a move away from the dollar peg affects the comparison. The oldest reference age among the valid quotes in the first scan was 34 seconds. Missing, future-dated or more-than-five-minute-old prices exclude a quote from sizing. [Data provided by CoinGecko](https://www.coingecko.com/en/api).
 
 ## How Solana is used
 
 The collector checks the Solana mainnet genesis hash. A finalized getMultipleAccounts call reads the input and output mints, their program, initialization state and decimals. It then requests read-only, exact-input WSOL/USDC and JUP/USDC quotes from Raydium. Each returned size, route and slippage setting is checked against the request. Mint verification used finalized slot 480051154 in this scan. Raydium quotes are off-chain API observations, and their recorded timestamps are local receipt times. No swaps were submitted.
+
+## Checking a replay
+
+The collector finishes reading CoinGecko before sending any quote request. A replay checks that sequence and the original USD request. For each asset it checks that the update time is no later than price receipt, then measures age at quote receipt. Equal timestamps are allowed because the clock records whole seconds. A missing finalized mint slot, a malformed pool address or an inconsistent reference excludes affected orders. A missing sample identity or receipt time makes the scan ambiguous and stops the build. These checks establish internal consistency. They cannot authenticate an edited JSON file or prove a pool is still active.
 
 ## Calculation and limits
 

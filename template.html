@@ -58,6 +58,13 @@
  #scan-picker{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px}
  #scan-picker[hidden]{display:none}#stamp{margin-top:4px}
 }
+#cash .reference{margin:12px 0 0;border-top:1px solid #172a2733;padding-top:9px;font-size:14px;color:var(--ink)}
+.reference summary{color:#214eb4;text-decoration:underline;text-underline-offset:3px}
+.reference p{margin:5px 0;color:#3b514c}
+#cash .reference dl{display:block;margin:8px 0}
+.reference dt{color:#52635d;margin-top:6px}
+#cash .reference dd{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.reference .formula{background:#ffffffa0;border-radius:4px;padding:8px 10px;font-variant-numeric:tabular-nums}
 </style>
 <header><b>Quote Ladder</b><a id="download" href="evidence.json" download>Download evidence</a></header>
 <main><section><h1>Size a sale into USDC</h1><p>How far above or below your target was each Raydium minimum? Targets use recorded CoinGecko prices. Actual fills can differ.</p>
@@ -77,7 +84,7 @@
 <p class="sub" style="margin-top:16px">Each cell shows the minimum-output shortfall at that scan’s market reference. Only sizes sampled in both scans appear here.</p><div class="scroll"><table><thead><tr><th>Order size</th><th id="first-time"></th><th id="second-time"></th></tr></thead><tbody id="paired"></tbody></table></div><p class="sub" id="unpaired" hidden>No common order sizes for this asset.</p></section>
 <section class="pane"><h2>Minimum-output shortfall</h2><p class="sub">The dashed line marks your limit. A negative gap means the quoted minimum exceeds the reference.</p><div class="chart" id="chart"></div></section>
 <section class="pane"><h2>Compare order sizes</h2><div class="scroll"><table><thead><tr><th id="units">Order size</th><th>Reference · USDC</th><th>Quote · USDC</th><th>Minimum · USDC</th><th>Min. gap</th><th>Details</th></tr></thead><tbody></tbody></table></div><div class="focus" id="focus" aria-live="polite"></div></section>
-<details><summary>Method and limits</summary><p>Reference USDC = input quantity × CoinGecko input price in USD ÷ CoinGecko USDC price in USD. Shortfall = (reference − Raydium minimum output) ÷ reference × 10,000. A market-wide price and a venue quote can differ even for a tiny sale. Change across order sizes also reflects routing and measurement time.</p><p>This saved scan contains independent quotes, not executed trades. Each quote can expire. Network fees, priority fees, account creation and wallet-specific costs are outside the estimate. A transaction can fail. The cash comparison computes each target in integer USDC base units from the unrounded reference. At 100 bp, the target is 99% of the reference, rounded up to six decimals if necessary. Only the sampled sizes are evaluated; a passing sample does not establish a continuous safe range.</p><p>Quotes lacking usable routes or fresh reference data are excluded. Input and output mints and decimals are checked against finalized Solana mint accounts and CoinGecko mappings. Reference timestamps must precede the quote receipt by at most five minutes.</p></details>
+<details><summary>Method and limits</summary><p>Reference USDC = input quantity × CoinGecko input price in USD ÷ CoinGecko USDC price in USD. Shortfall = (reference − Raydium minimum output) ÷ reference × 10,000. A market-wide price and a venue quote can differ even for a tiny sale. Change across order sizes also reflects routing and measurement time.</p><p>This saved scan contains independent quotes, not executed trades. Each quote can expire. Network fees, priority fees, account creation and wallet-specific costs are outside the estimate. A transaction can fail. The cash comparison computes each target in integer USDC base units from the unrounded reference. At 100 bp, the target is 99% of the reference, rounded up to six decimals if necessary. Only the sampled sizes are evaluated; a passing sample does not establish a continuous safe range.</p><p>Quotes lacking usable routes or fresh reference data are excluded. Input and output mints and decimals are checked against finalized Solana mint accounts and CoinGecko mappings. CoinGecko prices must arrive before each quote request. Both prices must be at most five minutes old at quote receipt. The scan selector shows the end of each scan. Each available order shows its own receipt time.</p></details>
 </main><footer>Market references by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>. Quotes by <a href="https://raydium.io/">Raydium</a>. <a id="price">Price source</a>.</footer>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -146,9 +153,32 @@ function cashBreakdown(output,minimum,required){
  line('Minimum vs target',minimum-required);
  return list;
 }
+function referenceDetails(row,index,budget,required){
+ const box=node('details','');
+ box.className='reference';
+ const summary=node('summary','Check the reference');
+ summary.setAttribute('aria-label','Check the reference for scan '+(index+1));
+ box.append(summary);
+ const facts=node('dl','');
+ for(const asset of [row.symbol,'USDC']){
+  const reading=row.reference[asset];
+  facts.append(node('dt',asset+' · '+(row.at-reading.last_updated_at)+' s old at quote receipt'),
+               node('dd',reading.usd+' USD'));
+ }
+ const target=node('p',quantity(row.size)+' × '+row.reference[row.symbol].usd+' ÷ '+
+   row.reference.USDC.usd+' × '+fmt((10000-budget)/100)+'%');
+ target.className='formula';
+ target.append(node('br',''),node('b','Rounded up to '+cashText(required)+' USDC'));
+ const source=node('a','Download scan '+(index+1)+' evidence');
+ source.href=index===0?'evidence.json':'comparison-evidence.json';
+ source.download='';
+ box.append(facts,target,node('p','Price feed received at '+utc(row.priceAt)+'.'),
+   node('p','Quote received at '+utc(row.at)+'.'),source);
+ return box;
+}
 function cashCard(row,index,budget){
  const card=node('article','');
- card.append(node('small','SCAN '+(index+1)+'  ·  '+utc(scans[index].when)));
+ card.append(node('small','SCAN '+(index+1)+'  ·  '+utc(row.at??scans[index].when)));
  if(row.status!=='Quoted'){
   card.append(node('strong',row.status),node('p',row.reason));
   return card;
@@ -180,6 +210,7 @@ function cashCard(row,index,budget){
   };
   card.append(node('br',''),action);
  }
+ card.append(referenceDetails(row,index,budget,required));
  return card;
 }
 function compareScans(budget){
@@ -217,8 +248,14 @@ function compareScans(budget){
  }
  showBrief(shared,chosen,budget);
  el('orderpick').hidden=el('cashnote').hidden=cash.hidden=chosen<0;
+ const expanded=Array.from(cash.children,c=>!!c.querySelector('details[open]'));
  cash.replaceChildren();
- if(chosen>=0)shared.forEach((rows,i)=>cash.append(cashCard(rows[chosen],i,budget)));
+ if(chosen>=0)shared.forEach((rows,i)=>{
+  const card=cashCard(rows[chosen],i,budget);
+  const evidence=card.querySelector('details');
+  if(evidence&&expanded[i])evidence.open=true;
+  cash.append(card);
+ });
  const labels=shared.map(rows=>{
   const quotes=rows.filter(r=>r.status==='Quoted');
   const pass=largestWithin(quotes,budget);
@@ -235,6 +272,7 @@ function render(){
  el('active-scan').textContent=scans.length===2?'Scan '+(scans.indexOf(data)+1)+' · ':'';
  el('stamp').textContent=(scans.length===1?'Recorded '+utc(data.when)+' · ':'')+'Finalized mint check at slot '+(data.slot??'unavailable');
  el('price').href='https://www.coingecko.com/en/api';
+ el('price').hidden=!data.priceUrl;
  try{
   const feed=new URL(data.priceUrl);
   if(['https://api.coingecko.com','https://pro-api.coingecko.com'].includes(feed.origin)
