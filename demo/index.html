@@ -65,6 +65,29 @@
 .reference dt{color:#52635d;margin-top:6px}
 #cash .reference dd{text-align:left;font-weight:600;overflow-wrap:anywhere}
 .reference .formula{background:#ffffffa0;border-radius:4px;padding:8px 10px;font-variant-numeric:tabular-nums}
+#payout{padding:0;scroll-margin-top:12px}
+#payout summary{padding:14px 20px;color:#214eb4}
+#bill-body{padding:0 20px 16px;overflow-wrap:anywhere}
+#bill-tools{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+#bill-tools label{font-size:15px;font-weight:600}
+#bill{font:inherit;font-variant-numeric:tabular-nums;padding:6px 10px;color:var(--ink);border:1px solid #889e96;border-radius:5px;width:15em;max-width:100%}
+#bill[aria-invalid=true]{border-color:var(--orange)}
+#bill-tools button,#bill-list button{max-width:100%;overflow-wrap:anywhere;font-size:14px;padding:6px 10px;color:#214eb4}
+#bill-result{margin:15px 0 5px;color:var(--ink);line-height:1.35;font-size:19px}
+#bill-list{list-style:none;padding:0;margin:10px 0 14px;font-variant-numeric:tabular-nums}
+#bill-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,.9fr);gap:8px;align-items:center;padding:10px;border-top:1px solid var(--line);font-size:15px}
+#bill-list li[data-pass=yes]{background:#e9f4ee;color:var(--green)}
+#bill-list strong,#bill-list small{display:block}
+#bill-list .fail{color:#89320e}
+#bill-list button{justify-self:end;max-width:100%}
+#bill-list .unpriced{grid-column:2/-1;color:var(--dim)}
+@media(max-width:850px){
+ #bill-list li{grid-template-columns:1fr auto;gap:4px 8px}
+ #bill-list li span,#bill-list .unpriced{grid-column:1/-1}
+ #bill-list button{grid-column:2;grid-row:1}
+ #bill-body{padding:0 14px 14px}
+ #payout summary{padding:14px}
+}
 </style>
 <header><b>Quote Ladder</b><a id="download" href="evidence.json" download>Download evidence</a></header>
 <main><section><h1>Size a sale into USDC</h1><p>How far above or below your target was each Raydium minimum? Targets use recorded CoinGecko prices. Actual fills can differ.</p>
@@ -76,6 +99,20 @@
 <div id="scan-picker" hidden><label for="scan">Inspect scan</label> <select id="scan" style="font:inherit;padding:5px;max-width:100%"></select></div><div class="meta" id="stamp"></div>
 <section class="controls"><div><b>Asset to sell</b><div class="asset" id="pair"></div></div><div><label for="limit">Maximum shortfall from reference · <output id="budget"></output></label><input id="limit" type="range" min="0" max="500" step="1" value="100"><p class="sub">One basis point (bp) is 0.01%. The quotes use a fixed 50 bp slippage setting.</p></div></section>
 <section class="result" aria-live="polite"><b><span id="active-scan"></span>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
+<details class="pane" id="payout" hidden>
+ <summary>Which size covered a fixed USDC amount in both scans?</summary>
+ <div id="bill-body">
+  <div id="bill-tools">
+   <label for="bill">USDC needed before costs</label>
+   <input id="bill" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="56500" aria-describedby="bill-hint">
+   <button type="button" id="bill-example" hidden></button>
+  </div>
+  <p class="sub" id="bill-hint">Use a decimal point and no thousands separators. The amount stays on this device.</p>
+  <div role="status" aria-atomic="true"><h2 id="bill-result"></h2><p id="bill-explain" class="sub"></p></div>
+  <ul id="bill-list"></ul>
+  <p class="sub">Each size stands alone. We compare the lower Raydium minimum with the amount needed. The bp figure shows the smallest whole-number limit that covered the shortfall from each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> reference. Changing the limit cannot increase a recorded minimum. No fills or fees are simulated.</p>
+ </div>
+</details>
 <section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select>
 <a id="orderlink" title="Open or copy a link with this asset, size, limit and scan">Link to this comparison</a></div>
 <p id="link-warning" role="status" hidden>This link has no matching comparison. Showing the default settings.</p>
@@ -87,6 +124,50 @@
 <details><summary>Method and limits</summary><p>Reference USDC = input quantity × CoinGecko input price in USD ÷ CoinGecko USDC price in USD. Shortfall = (reference − Raydium minimum output) ÷ reference × 10,000. A market-wide price and a venue quote can differ even for a tiny sale. Change across order sizes also reflects routing and measurement time.</p><p>This saved scan contains independent quotes, not executed trades. Each quote can expire. Network fees, priority fees, account creation and wallet-specific costs are outside the estimate. A transaction can fail. The cash comparison computes each target in integer USDC base units from the unrounded reference. At 100 bp, the target is 99% of the reference, rounded up to six decimals if necessary. Only the sampled sizes are evaluated; a passing sample does not establish a continuous safe range.</p><p>Quotes lacking usable routes or fresh reference data are excluded. Input and output mints and decimals are checked against finalized Solana mint accounts and CoinGecko mappings. CoinGecko prices must arrive before each quote request. Both prices must be at most five minutes old at quote receipt. The scan selector shows the end of each scan. Each available order shows its own receipt time.</p></details>
 </main><footer>Market references by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>. Quotes by <a href="https://raydium.io/">Raydium</a>. <a id="price">Price source</a>.</footer>
 <script id="data" type="application/json">{"rows": [{"symbol": "WSOL", "size": "1", "status": "Quoted", "inputUnits": "1000000000", "reference": {"WSOL": {"usd": "57.846582993928486", "last_updated_at": 1796959664}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "58012883", "floorUnits": "57722818", "refNumerator": "289232914969642430000000", "refDenominator": "4998241198854681", "ref": "57.86693828139356977920701425", "expected": "58.012883", "minimum": "57.722818", "gap": "24.90546168051022542081148300", "budgetNeeded": 25, "quotedGap": "-25.22074312913096017520901000", "age": 11, "pools": ["CYbD9RaToYMtWKA7QZyoLahnHdWq553Vm62Lh6qWtuxq"], "at": 1796959675, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "10", "status": "Quoted", "inputUnits": "10000000000", "reference": {"WSOL": {"usd": "57.846582993928486", "last_updated_at": 1796959664}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "579985357", "floorUnits": "577085430", "refNumerator": "2892329149696424300000000", "refDenominator": "4998241198854681", "ref": "578.6693828139356977920701425", "expected": "579.985357", "minimum": "577.08543", "gap": "27.37232798171039753527959400", "budgetNeeded": 28, "quotedGap": "-22.74138264694467440442734000", "age": 10, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1796959674, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "100", "status": "Quoted", "inputUnits": "100000000000", "reference": {"WSOL": {"usd": "57.846582993928486", "last_updated_at": 1796959664}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "5797876511", "floorUnits": "5768887128", "refNumerator": "28923291496964243000000000", "refDenominator": "4998241198854681", "ref": "5786.693828139356977920701425", "expected": "5797.876511", "minimum": "5768.887128", "gap": "30.77180280865578806330933900", "budgetNeeded": 31, "quotedGap": "-19.32482207070333564403630000", "age": 9, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1796959673, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "1000", "status": "Quoted", "inputUnits": "1000000000000", "reference": {"WSOL": {"usd": "57.846582993928486", "last_updated_at": 1796959664}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "57764174481", "floorUnits": "57475353608", "refNumerator": "289232914969642430000000000", "refDenominator": "4998241198854681", "ref": "57866.93828139356977920701425", "expected": "57764.174481", "minimum": "57475.353608", "gap": "67.66984482389302490257718500", "budgetNeeded": 68, "quotedGap": "17.75863791062404711967451300", "age": 10, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1796959674, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "10000", "status": "Quoted", "inputUnits": "10000000000000", "reference": {"WSOL": {"usd": "57.846582993928486", "last_updated_at": 1796959664}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "525222051422", "floorUnits": "522595941164", "refNumerator": "2892329149696424300000000000", "refDenominator": "4998241198854681", "ref": "578669.3828139356977920701425", "expected": "525222.051422", "minimum": "522595.941164", "gap": "969.0065400948549988143592970", "budgetNeeded": 970, "quotedGap": "923.6246633964571725364590830", "age": 13, "pools": ["AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS", "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9"], "at": 1796959677, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "100", "status": "Quoted", "inputUnits": "100000000", "reference": {"JUP": {"usd": "0.1916527512618035", "last_updated_at": 1796959643}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "19175085", "floorUnits": "19079209", "refNumerator": "95826375630901750000000", "refDenominator": "4998241198854681", "ref": "19.17201908000354759203909230", "expected": "19.175085", "minimum": "19.079209", "gap": "48.40913187925453413120892800", "budgetNeeded": 49, "quotedGap": "-1.599163856273316750116190000", "age": 34, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "CYbD9RaToYMtWKA7QZyoLahnHdWq553Vm62Lh6qWtuxq"], "at": 1796959677, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "1000", "status": "Quoted", "inputUnits": "1000000000", "reference": {"JUP": {"usd": "0.1916527512618035", "last_updated_at": 1796959643}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "191554621", "floorUnits": "190596847", "refNumerator": "958263756309017500000000", "refDenominator": "4998241198854681", "ref": "191.7201908000354759203909230", "expected": "191.554621", "minimum": "190.596847", "gap": "58.59287930748648393055658600", "budgetNeeded": 59, "quotedGap": "8.636012688312288250709400000", "age": 33, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1796959676, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "10000", "status": "Quoted", "inputUnits": "10000000000", "reference": {"JUP": {"usd": "0.1916527512618035", "last_updated_at": 1796959643}, "USDC": {"usd": "0.9996482397709362", "last_updated_at": 1796959664}}, "priceAt": 1796959672, "outputUnits": "1900038739", "floorUnits": "1890538545", "refNumerator": "9582637563090175000000000", "refDenominator": "4998241198854681", "ref": "1917.201908000354759203909230", "expected": "1900.038739", "minimum": "1890.538545", "gap": "139.0743608646034448498722170", "budgetNeeded": 140, "quotedGap": "89.52196911934005507811915700", "age": 33, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1796959676, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "100000", "status": "No quote", "inputUnits": "100000000000", "reason": "INSUFFICIENT_LIQUIDITY"}, {"symbol": "JUP", "size": "1000000", "status": "No quote", "inputUnits": "1000000000000", "reason": "INSUFFICIENT_LIQUIDITY"}], "when": 1796959678, "slot": 480051154, "priceUrl": "https://api.coingecko.com/api/v3/simple/price?ids=wrapped-solana%2Cjupiter-exchange-solana%2Cusd-coin&vs_currencies=usd&include_last_updated_at=true&precision=full", "slippage": 50, "comparison": {"rows": [{"symbol": "WSOL", "size": "1", "status": "Quoted", "inputUnits": "1000000000", "reference": {"WSOL": {"usd": "57.10373770312378", "last_updated_at": 1797030246}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "57034737", "floorUnits": "56749563", "refNumerator": "285518688515618900000000", "refDenominator": "4999251560043903", "ref": "57.11228672659783083126990622", "expected": "57.034737", "minimum": "56.749563", "gap": "63.51062921613088450932056400", "budgetNeeded": 64, "quotedGap": "13.57846639359216132759423100", "age": 36, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030282, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "10", "status": "Quoted", "inputUnits": "10000000000", "reference": {"WSOL": {"usd": "57.10373770312378", "last_updated_at": 1797030246}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "570325019", "floorUnits": "567473393", "refNumerator": "2855186885156189000000000", "refDenominator": "4999251560043903", "ref": "571.1228672659783083126990622", "expected": "570.325019", "minimum": "567.473393", "gap": "63.89998501458543982901732800", "budgetNeeded": 64, "quotedGap": "13.96981825990766098809440400", "age": 34, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030280, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "100", "status": "Quoted", "inputUnits": "100000000000", "reference": {"WSOL": {"usd": "57.10373770312378", "last_updated_at": 1797030246}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "5701035058", "floorUnits": "5672529882", "refNumerator": "28551868851561890000000000", "refDenominator": "4999251560043903", "ref": "5711.228672659783083126990622", "expected": "5701.035058", "minimum": "5672.529882", "gap": "67.75913359070706479311775600", "budgetNeeded": 68, "quotedGap": "17.84837421863516934997114700", "age": 38, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030284, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "1000", "status": "Quoted", "inputUnits": "1000000000000", "reference": {"WSOL": {"usd": "57.10373770312378", "last_updated_at": 1797030246}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "56778043707", "floorUnits": "56494153488", "refNumerator": "285518688515618900000000000", "refDenominator": "4999251560043903", "ref": "57112.28672659783083126990622", "expected": "56778.043707", "minimum": "56494.153488", "gap": "108.2312185391728094006073230", "budgetNeeded": 109, "quotedGap": "58.52383764598417277861280200", "age": 40, "pools": ["3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030286, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000000&slippageBps=50&txVersion=V0"}, {"symbol": "WSOL", "size": "10000", "status": "Quoted", "inputUnits": "10000000000000", "reference": {"WSOL": {"usd": "57.10373770312378", "last_updated_at": 1797030246}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "519316578906", "floorUnits": "516719996011", "refNumerator": "2855186885156189000000000000", "refDenominator": "4999251560043903", "ref": "571122.8672659783083126990622", "expected": "519316.578906", "minimum": "516719.996011", "gap": "952.5598496066220821832760610", "budgetNeeded": 953, "quotedGap": "907.0953262295403815062120320", "age": 40, "pools": ["AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS", "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9"], "at": 1797030286, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "100", "status": "Quoted", "inputUnits": "100000000", "reference": {"JUP": {"usd": "0.1940650571471621", "last_updated_at": 1797030260}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "19360379", "floorUnits": "19263577", "refNumerator": "97032528573581050000000", "refDenominator": "4999251560043903", "ref": "19.40941107047010025352137935", "expected": "19.360379", "minimum": "19.263577", "gap": "75.13575241444361861079610600", "budgetNeeded": 76, "quotedGap": "25.26200835876916994369561300", "age": 40, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj"], "at": 1797030286, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "1000", "status": "Quoted", "inputUnits": "1000000000", "reference": {"JUP": {"usd": "0.1940650571471621", "last_updated_at": 1797030260}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "193207120", "floorUnits": "192241084", "refNumerator": "970325285735810500000000", "refDenominator": "4999251560043903", "ref": "194.0941107047010025352137935", "expected": "193.20712", "minimum": "192.241084", "gap": "95.47052705376710928931847700", "budgetNeeded": 96, "quotedGap": "45.69900145247010954492157200", "age": 41, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030287, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "10000", "status": "Quoted", "inputUnits": "10000000000", "reference": {"JUP": {"usd": "0.1940650571471621", "last_updated_at": 1797030260}, "USDC": {"usd": "0.9998503120087806", "last_updated_at": 1797030246}}, "priceAt": 1797030279, "outputUnits": "1913514997", "floorUnits": "1903947422", "refNumerator": "9703252857358105000000000", "refDenominator": "4999251560043903", "ref": "1940.941107047010025352137935", "expected": "1913.514997", "minimum": "1903.947422", "gap": "190.5966384693300746888163440", "budgetNeeded": 191, "quotedGap": "141.3031541628622885680611940", "age": 41, "pools": ["EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"], "at": 1797030287, "quoteUrl": "https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000000&slippageBps=50&txVersion=V0"}, {"symbol": "JUP", "size": "100000", "status": "No quote", "inputUnits": "100000000000", "reason": "INSUFFICIENT_LIQUIDITY"}, {"symbol": "JUP", "size": "1000000", "status": "No quote", "inputUnits": "1000000000000", "reason": "INSUFFICIENT_LIQUIDITY"}], "when": 1797030295, "slot": 480380055, "priceUrl": "https://api.coingecko.com/api/v3/simple/price?ids=wrapped-solana%2Cjupiter-exchange-solana%2Cusd-coin&vs_currencies=usd&include_last_updated_at=true&precision=full", "slippage": 50}}</script>
+<script>
+// Both observations must independently cover the same bill and their own
+// reference targets. Compare exact USDC base units throughout.
+function billUnits(text) {
+  const match = /^([0-9]{1,14})(?:\.([0-9]{1,6}))?$/.exec(text.trim());
+  if (!match) return null;
+  const units = BigInt(match[1]) * 1000000n + BigInt((match[2] || '').padEnd(6, '0'));
+  return units > 0n && units < (1n << 64n) ? units : null;
+}
+
+function compareBill(scans, symbol, bill, budget) {
+  if (scans.length !== 2 || typeof bill !== 'bigint' || bill <= 0n ||
+      bill >= (1n << 64n) || !Number.isInteger(budget) || budget < 0 || budget > 500) {
+    throw new RangeError('Expected two scans, a positive USDC amount and a limit in 0–500 bp');
+  }
+  // describe_scan rejects duplicate input sizes. Keep the union here so a
+  // missing size is visible even when it appeared only in the second scan.
+  const bySize = scans.map(scan => new Map(scan.rows
+    .filter(row => row.symbol === symbol && row.inputUnits)
+    .map(row => [row.inputUnits, row])));
+  const sizes = [...new Set(bySize.flatMap(map => [...map.keys()]))];
+  sizes.sort((a, b) => BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0);
+  const checks = sizes.map(key => {
+    const pair = bySize.map(map => map.get(key));
+    const size = (pair[0] || pair[1]).size;
+    const missing = pair.flatMap((r, i) => r?.status === 'Quoted' ? [] : [i + 1]);
+    if (missing.length) return {key, size, missing, pass: false};
+    const floors = pair.map(r => BigInt(r.floorUnits));
+    const lower = floors[0] < floors[1] ? floors[0] : floors[1];
+    const at = floors[0] === floors[1] ? 'both' : floors[0] < floors[1] ? '1' : '2';
+    // budgetNeeded is the Python scorer's exact ceiling, never the display gap.
+    const needed = Math.max(0, ...pair.map(r => r.budgetNeeded));
+    const margin = lower - bill;
+    return {key, size, lower, at, needed, margin, pass: margin >= 0n && needed <= budget};
+  });
+  // The largest proceeds can come from a smaller order. Inspect every pair.
+  const capacity = checks.reduce((best, row) =>
+    !row.missing && row.needed <= budget && (!best || row.lower > best.lower) ? row : best, null);
+  return {checks, smallest: checks.find(r => r.pass) || null, capacity};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {billUnits, compareBill};
+
+</script>
 <script>
 const firstScan=JSON.parse(document.getElementById('data').textContent);
 const scans=firstScan.comparison?[firstScan,firstScan.comparison]:[firstScan];
@@ -268,7 +349,85 @@ function largestWithin(quoted,budget){
  return quoted.filter(r=>r.budgetNeeded<=budget).reduce((largest,r)=>
    !largest||BigInt(r.inputUnits)>BigInt(largest.inputUnits)?r:largest,null);
 }
+function renderBill(){
+ if(scans.length!==2)return;
+ const field=el('bill'), list=el('bill-list'), result=el('bill-result'), explanation=el('bill-explain');
+ const budget=Number(el('limit').value), bill=billUnits(field.value);
+ const example=el('bill-example');
+ example.hidden=true;
+ example.onclick=null;
+ list.replaceChildren();
+ field.setAttribute('aria-invalid',String(bill===null));
+ if(bill===null){
+  result.textContent='Enter a positive amount with up to six decimal places.';
+  explanation.textContent='The largest supported amount is 18446744073709.551615 USDC.';
+  return;
+ }
+ const {checks,smallest,capacity}=compareBill(scans,symbol,bill,budget);
+ if(capacity && (bill!==capacity.lower || bill+1n<(1n<<64n))){
+  example.hidden=false;
+  const edge=bill===capacity.lower;
+  const next=edge?bill+1n:capacity.lower;
+  example.textContent=edge?'Add 0.000001 USDC':'Use maximum · '+cashText(next);
+  example.onclick=()=>{
+   field.value=cashText(next).replaceAll(',','');
+   renderBill();
+   if(!example.hidden)example.focus({preventScroll:true});
+  };
+ }
+ const complete=checks.filter(r=>!r.missing).length;
+ const label=row=>quantity(row.size)+' '+symbol;
+ result.textContent=smallest?'Smallest qualifying sample at '+budget+' bp · '+label(smallest):
+  complete?'No sampled size met both conditions at '+budget+' bp':'No paired quotes for '+symbol;
+ const coverage=complete+' of '+checks.length+' sizes had two usable quotes.';
+ const room=capacity&&!smallest?
+  'At this limit, the best shared minimum was '+cashText(capacity.lower)+' USDC at '+
+  label(capacity)+', leaving '+cashText(bill-capacity.lower)+' USDC uncovered. ':
+  complete&&!capacity?'No pair met the price limit in both scans. ':'';
+ explanation.textContent=room+coverage;
+ for(const check of checks){
+  const item=node('li','');
+  item.dataset.pass=check.pass?'yes':'no';
+  item.append(node('b',label(check)));
+  if(check.missing){
+   const why=node('span','Excluded. No usable quote in '+(check.missing.length===2?'either scan':'scan '+check.missing[0])+'.');
+   why.className='unpriced';
+   item.append(why);
+  }else{
+   const amount=node('span',cashText(check.lower)+' USDC');
+   const source=check.at==='both'?'both scans':'scan '+check.at;
+   amount.append(node('small','Minimum · '+source));
+   const outcome=node('span','');
+   const money=node('strong',check.margin===0n?'Exact amount':cashText(check.margin)+(check.margin<0n?' short':' extra'));
+   if(check.margin<0n)money.className='fail';
+   const risk=node('small',check.needed+' bp needed'+(check.needed>500?' · out of range':check.needed>budget?' · over limit':' · within limit'));
+   if(check.needed>budget)risk.className='fail';
+   outcome.append(money,risk);
+   const inspect=node('button','Compare');
+   inspect.type='button';
+   inspect.setAttribute('aria-label','Compare both scans for '+label(check));
+   inspect.onclick=()=>{
+    const picker=el('order');
+    picker.value=symbol+':'+check.key;
+    compareScans(Number(el('limit').value));
+    picker.focus({preventScroll:true});
+    el('comparison').scrollIntoView({block:'start'});
+   };
+   item.append(amount,outcome,inspect);
+  }
+  list.append(item);
+ }
+}
+if(scans.length===2){
+ const box=el('payout');
+ box.hidden=false;
+ box.ontoggle=()=>{if(box.open)renderBill()};
+ el('bill').oninput=renderBill;
+ const openBill=()=>{if(location.hash==='#payout')box.open=true};
+ openBill();window.addEventListener('hashchange',openBill);
+}
 function render(){
+ if(el('payout').open)renderBill();
  el('active-scan').textContent=scans.length===2?'Scan '+(scans.indexOf(data)+1)+' · ':'';
  el('stamp').textContent=(scans.length===1?'Recorded '+utc(data.when)+' · ':'')+'Finalized mint check at slot '+(data.slot??'unavailable');
  el('price').href='https://www.coingecko.com/en/api';

@@ -301,6 +301,7 @@ def build(bundle, dest, comparison=None):
     if comparison is not None:
         (dest/"comparison-evidence.json").write_text(json.dumps(comparison,indent=2,allow_nan=False),encoding="utf-8")
     template=(HERE/"template.html").read_text(encoding="utf-8")
+    template=template.replace("__PAYOUT_JS__", (HERE/"payout.js").read_text(encoding="utf-8"))
     (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8",newline="\n")
     return data["rows"]
 

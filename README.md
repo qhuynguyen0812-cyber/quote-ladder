@@ -6,6 +6,16 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Could both scans cover a 56,500 USDC payment?
+
+[Check the same bill at 109 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=109&scan=2#payout). Selling 1,000 WSOL met the price limit in both recordings. The second minimum was **56,494.153488 USDC**, leaving **5.846512 USDC** uncovered before costs. The 10,000 WSOL sample cleared the bill but needed 970 bp. None of the five sampled sizes passed both tests.
+
+1. Choose **Use maximum**. The amount now equals the largest minimum that both scans covered within the limit. At equality, 1,000 WSOL passes.
+2. Choose **Add 0.000001 USDC**. One more unit rules it out. Changing the price limit cannot raise the recorded proceeds.
+3. Choose **Compare** on that row to see the quotes, the CoinGecko references and the timestamps. The comparison link omits the bill amount.
+
+For each size, take the lower Raydium minimum and the higher of the two required shortfall limits. The tool checks every size independently and reports the smallest qualifying input. It excludes orders missing either quote and never interpolates or adds orders. A smaller order can have a better price. The amounts precede fees and come from historical snapshots.
+
 ## Why the 1,000 WSOL decision flipped
 
 In **Same order, two scans**, leave the order at 1,000 WSOL and the shortfall limit at 100 bp. Each scan has its own CoinGecko cross-rate. The required amount is 99% of that reference, rounded up to the smallest USDC unit.
@@ -45,6 +55,8 @@ python ladder.py replay --input demo/evidence.json --out scan-replay
 python ladder.py capture --out scan-new
 python ladder.py replay --input demo/evidence.json --compare-with demo/comparison-evidence.json --out scan-pair
 ```
+
+For the additional browser calculation tests, run `node --test test_payout.cjs` with Node.js 20 or later. This optional suite checks the embedded script, all 501 price limits and one-unit boundaries for each usable quote. The two-scan view includes the fixed payment check.
 
 To test a proposed order size, use e.g. `python ladder.py capture --sizes WSOL=0.5,5,50 --sizes JUP=250,2500 --out scan-custom`. Each size is validated in integer token units. Up to eight distinct sizes per asset are supported.
 
