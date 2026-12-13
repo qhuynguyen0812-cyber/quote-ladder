@@ -1,6 +1,6 @@
 # Quote Ladder
 
-A Solana treasury has an order size and a maximum tolerable shortfall. How large a sale did a named venue actually quote inside that budget? Quote Ladder compares the quoted minimum USDC for five sale sizes against the same CoinGecko cross-rate. The slider changes the treasury's risk budget; the underlying venue quotes stay fixed.
+A Solana treasury has an order size and a maximum tolerable shortfall. At which sampled sizes did Raydium’s minimum meet the treasury’s target? Quote Ladder compares the quoted minimum USDC for five sale sizes against the same CoinGecko cross-rate. The slider changes the treasury's risk budget while the venue quotes stay fixed.
 
 [Open the interactive demo](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/) · [Inspect the source observations](demo/evidence.json)
 
@@ -17,7 +17,7 @@ In **Same order, two scans**, leave the order at 1,000 WSOL and the shortfall li
 
 Why did the second scan fall short? The venue quoted **56,778.043707 USDC**, which clears the target by 236.879847. Its fixed 50 bp allowance leaves a minimum 283.890219 below that quote, putting the minimum **47.010372 below the target**. This allowance describes a possible range of outcomes. It is neither a fee nor a measured trading loss.
 
-Choose **Try 109 bp** on the second card, then **Try 108 bp**. Both venue amounts stay fixed as the minimum crosses the moving target. Choose 10,000 WSOL to see an order where even the quote misses the target. Choose 100,000 JUP for a missing quote. No trade is placed.
+[Compare at 109 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=109&scan=2#comparison) and choose **Try 108 bp** on the second card. The last three rows show the quote’s margin, the change from quote to minimum and their sum. Right-click **Link to this comparison** to copy the asset, size, limit and scan in one URL. Both venue amounts stay fixed as the minimum crosses the moving target. Choose 10,000 WSOL to see an order where even the quote misses the target. Choose 100,000 JUP for a missing quote. No trade is placed.
 
 ![One order compared with the cash target at two observation times](screenshots/cash-target.png)
 

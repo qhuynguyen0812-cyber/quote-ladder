@@ -33,6 +33,17 @@
 #brief strong{display:block;font-variant-numeric:tabular-nums;line-height:1.18;font-size:clamp(18px,2.1vw,24px);letter-spacing:-.55px;margin-top:4px;overflow-wrap:anywhere;color:var(--ink)}
 #brief .above{color:var(--green)}#brief .below{color:#993811}
 #comparison{scroll-margin-top:10px}
+#orderlink{font-size:14px;text-underline-offset:3px}
+#cash .math{border-top:1px solid #172a2733;padding-top:8px;margin-bottom:6px}
+#cash .math dd{font-weight:600}
+#cash .loss{color:#89320e}
+#cash .gain{color:#075542}
+#link-warning{margin-top:8px;color:#89320e}
+@media(max-width:400px){
+ #cash dl{grid-template-columns:1fr auto;font-size:13px;gap:4px 6px}
+ #cash dd{text-align:right;min-width:0}
+ #cash article{padding:12px 10px}
+}
 #scan{font:inherit;color:var(--ink);background:white;border:1px solid #99ada5;border-radius:5px}
 @media(max-width:820px){
  #brief{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 14px;gap:10px 12px}
@@ -58,9 +69,11 @@
 <div id="scan-picker" hidden><label for="scan">Inspect scan</label> <select id="scan" style="font:inherit;padding:5px;max-width:100%"></select></div><div class="meta" id="stamp"></div>
 <section class="controls"><div><b>Asset to sell</b><div class="asset" id="pair"></div></div><div><label for="limit">Maximum shortfall from reference · <output id="budget"></output></label><input id="limit" type="range" min="0" max="500" step="1" value="100"><p class="sub">One basis point (bp) is 0.01%. The quotes use a fixed 50 bp slippage setting.</p></div></section>
 <section class="result" aria-live="polite"><b><span id="active-scan"></span>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
-<section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select></div>
+<section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select>
+<a id="orderlink" title="Open or copy a link with this asset, size, limit and scan">Link to this comparison</a></div>
+<p id="link-warning" role="status" hidden>This link has no matching comparison. Showing the default settings.</p>
 <div id="cash" aria-live="polite"></div>
-<p id="cashnote" class="sub">All figures in USDC before network and account costs. Raydium’s 50 bp allowance separates the quote from the minimum. It is not a fee. Changing your limit moves only the target, rounded up to one micro-USDC.</p>
+<p id="cashnote" class="sub">All amounts are in USDC before network and account costs. Add the signed change from quote to minimum to the quote’s margin to check the result. Raydium’s 50 bp allowance describes possible slippage. Changing the limit moves only the target, rounded up to one micro-USDC.</p>
 <p class="sub" style="margin-top:16px">Each cell shows the minimum-output shortfall at that scan’s market reference. Only sizes sampled in both scans appear here.</p><div class="scroll"><table><thead><tr><th>Order size</th><th id="first-time"></th><th id="second-time"></th></tr></thead><tbody id="paired"></tbody></table></div><p class="sub" id="unpaired" hidden>No common order sizes for this asset.</p></section>
 <section class="pane"><h2>Minimum-output shortfall</h2><p class="sub">The dashed line marks your limit. A negative gap means the quoted minimum exceeds the reference.</p><div class="chart" id="chart"></div></section>
 <section class="pane"><h2>Compare order sizes</h2><div class="scroll"><table><thead><tr><th id="units">Order size</th><th>Reference · USDC</th><th>Quote · USDC</th><th>Minimum · USDC</th><th>Min. gap</th><th>Details</th></tr></thead><tbody></tbody></table></div><div class="focus" id="focus" aria-live="polite"></div></section>
@@ -119,6 +132,20 @@ function showBrief(shared,chosen,budget){
   delta.textContent=balance===0n?'At target':cashText(balance)+(balance>0n?' above':' below');
  });
 }
+function cashBreakdown(output,minimum,required){
+ const list=node('dl','');
+ list.className='math';
+ const line=(label,delta)=>{
+  const sign=delta===0n?'':delta>0n?'+':'−';
+  const amount=node('dd',sign+cashText(delta));
+  amount.className=delta<0n?'loss':delta>0n?'gain':'';
+  list.append(node('dt',label),amount);
+ };
+ line('Quote vs target',output-required);
+ line('Quote to minimum',minimum-output);
+ line('Minimum vs target',minimum-required);
+ return list;
+}
 function cashCard(row,index,budget){
  const card=node('article','');
  card.append(node('small','SCAN '+(index+1)+'  ·  '+utc(scans[index].when)));
@@ -139,7 +166,7 @@ function cashCard(row,index,budget){
            'The minimum covers the target.';
  const diagnosis=node('p',why);
  diagnosis.className='diagnosis';
- card.append(node('strong',headline),list,diagnosis,node('small',row.budgetNeeded<=0?'Qualifies even at 0 bp':
+ card.append(node('strong',headline),list,cashBreakdown(output,minimum,required),diagnosis,node('small',row.budgetNeeded<=0?'Qualifies even at 0 bp':
    'First qualifies at '+row.budgetNeeded+' bp'+(row.budgetNeeded>500?' (outside slider range)':'')));
  if(row.budgetNeeded>0&&row.budgetNeeded<=500){
   const next=budget===row.budgetNeeded?budget-1:row.budgetNeeded;
@@ -184,6 +211,10 @@ function compareScans(budget){
   else if(preferred>=0)picker.selectedIndex=preferred;
  }
  const chosen=picker.selectedIndex;
+ if(chosen>=0){
+  const params=new URLSearchParams({asset:symbol,size:shared[0][chosen].size,bp:String(budget),scan:String(scans.indexOf(data)+1)});
+  el('orderlink').href='?'+params+'#comparison';
+ }
  showBrief(shared,chosen,budget);
  el('orderpick').hidden=el('cashnote').hidden=cash.hidden=chosen<0;
  cash.replaceChildren();
@@ -234,5 +265,28 @@ function render(){
  else el('focus').textContent='This asset was not sampled in the selected scan.';
 }
 el('order').onchange=()=>compareScans(Number(el('limit').value));
-el('limit').oninput=render;render();
+function restoreComparison(){
+ const params=new URLSearchParams(location.search);
+ const keys=['asset','size','bp','scan'];
+ if(scans.length!==2||!keys.some(k=>params.has(k)))return;
+ const asset=params.get('asset'), size=params.get('size');
+ const bp=params.get('bp'), scan=params.get('scan');
+ const row=firstScan.rows.find(r=>r.symbol===asset&&r.size===size&&r.inputUnits);
+ if(keys.some(k=>params.getAll(k).length!==1)||!row||
+    !scans[1].rows.some(r=>r.symbol===asset&&r.inputUnits===row.inputUnits)||
+    !/^(0|[1-9][0-9]{0,2})$/.test(bp)||Number(bp)>500||!(/^[12]$/.test(scan))){
+  el('link-warning').hidden=false;
+  return;
+ }
+ symbol=asset;
+ el('scan').value=String(Number(scan)-1);
+ data=scans[Number(scan)-1];
+ el('limit').value=bp;
+ // Populate the available sizes before selecting a non-default order.
+ compareScans(Number(bp));
+ el('order').value=asset+':'+row.inputUnits;
+}
+el('limit').oninput=render;
+restoreComparison();
+render();
 </script></html>

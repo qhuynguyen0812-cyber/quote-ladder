@@ -199,6 +199,25 @@ class RecordedQuotes(unittest.TestCase):
         self.assertEqual(self.verify()["status"],"Unavailable")
         self.assertEqual(score(self.bundle,self.bundle["quotes"][1])["status"],"Quoted")
 
+    def test_second_scan_margin_bridge_in_micro_usdc(self):
+        from fractions import Fraction
+        import math
+        bundle=json.loads((HERE/"demo/comparison-evidence.json").read_text())
+        sample=next(s for s in bundle["quotes"] if s["symbol"]=="WSOL" and s["size"]=="1000")
+        row=score(bundle,sample)
+        reference=Fraction(int(row["refNumerator"]),int(row["refDenominator"]))
+        output=int(row["outputUnits"])
+        minimum=int(row["floorUnits"])
+        for bp in (100,108,109):
+            target=math.ceil(reference*(10000-bp)/10000)
+            margin=output-target
+            change=minimum-output
+            self.assertEqual(change,-283890219)
+            self.assertEqual(margin+change,minimum-target)
+            self.assertEqual(margin+change>=0,bp==109)
+            if bp==100:
+                self.assertEqual((margin,margin+change),(236879847,-47010372))
+
     def test_which_side_of_the_target_changes_in_the_two_scans(self):
         from fractions import Fraction
         second=json.loads((HERE/"demo/comparison-evidence.json").read_text())
