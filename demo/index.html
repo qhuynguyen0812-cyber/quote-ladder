@@ -25,12 +25,39 @@
  #comparison td:nth-child(3)::before{content:"Scan 2 · ";color:var(--dim)}
 }
 @media(max-width:400px){#cash dl{grid-template-columns:1fr}#cash dd{text-align:left;font-weight:600}#orderpick{gap:5px}}
+#brief[hidden]{display:none}
+#brief{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;gap:10px 24px;margin:16px 0;padding:16px 20px;background:white;border:1px solid var(--line);border-radius:9px}
+#brief a{font-size:14px;text-underline-offset:3px}
+#brief h2{font-size:17px;line-height:1.25;margin:0 0 4px}
+#brief p{font-size:14px;line-height:1.4}
+#brief strong{display:block;font-variant-numeric:tabular-nums;line-height:1.18;font-size:clamp(18px,2.1vw,24px);letter-spacing:-.55px;margin-top:4px;overflow-wrap:anywhere;color:var(--ink)}
+#brief .above{color:var(--green)}#brief .below{color:#993811}
+#comparison{scroll-margin-top:10px}
+#scan{font:inherit;color:var(--ink);background:white;border:1px solid #99ada5;border-radius:5px}
+@media(max-width:820px){
+ #brief{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 14px;gap:10px 12px}
+ #brief>div{grid-column:1/-1}
+ #brief p{align-self:start;border-top:1px solid var(--line);padding-top:8px}
+ #brief strong{font-size:clamp(16px,4.7vw,22px)}
+}
+@media(max-width:349px){#brief strong{max-width:11ch}}
+@media(max-width:650px){
+ header{padding-block:12px}main>section{margin:16px 0}
+ .controls{gap:8px}.asset{margin:6px 0}
+ #scan-picker{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px}
+ #scan-picker[hidden]{display:none}#stamp{margin-top:4px}
+}
 </style>
 <header><b>Quote Ladder</b><a id="download" href="evidence.json" download>Download evidence</a></header>
-<main><section><h1>Size a sale into USDC</h1><p>Compare recorded Raydium minimums with a CoinGecko reference. Actual execution prices can differ.</p><div class="meta" id="stamp"></div></section>
-<div id="scan-picker" hidden><label for="scan">Inspect scan</label> <select id="scan" style="font:inherit;padding:5px;max-width:100%"></select></div>
+<main><section><h1>Size a sale into USDC</h1><p>How far above or below your target was each Raydium minimum? Targets use recorded CoinGecko prices. Actual fills can differ.</p>
+<aside id="brief" aria-labelledby="order-title" hidden>
+ <div><h2 id="order-title"></h2><a href="#comparison">Compare minimums with target →</a></div>
+ <p>Scan 1 · Min USDC<strong id="delta1"></strong></p>
+ <p>Scan 2 · Min USDC<strong id="delta2"></strong></p>
+</aside></section>
+<div id="scan-picker" hidden><label for="scan">Inspect scan</label> <select id="scan" style="font:inherit;padding:5px;max-width:100%"></select></div><div class="meta" id="stamp"></div>
 <section class="controls"><div><b>Asset to sell</b><div class="asset" id="pair"></div></div><div><label for="limit">Maximum shortfall from reference · <output id="budget"></output></label><input id="limit" type="range" min="0" max="500" step="1" value="100"><p class="sub">One basis point (bp) is 0.01%. The quotes use a fixed 50 bp slippage setting.</p></div></section>
-<section class="result" aria-live="polite"><b>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
+<section class="result" aria-live="polite"><b><span id="active-scan"></span>Largest sampled sale within your limit</b><output id="largest"></output><p id="explain"></p></section>
 <section class="pane" id="comparison" hidden><h2>Same order, two scans</h2><p id="change" aria-live="polite"></p><div id="orderpick"><label for="order">Check one order</label><select id="order"></select></div>
 <div id="cash" aria-live="polite"></div>
 <p id="cashnote" class="sub">All figures in USDC before network and account costs. Raydium’s 50 bp allowance separates the quote from the minimum. It is not a fee. Changing your limit moves only the target, rounded up to one micro-USDC.</p>
@@ -55,7 +82,7 @@ if(scans.length===2){
  el('comparison').hidden=false;
  scans.forEach((scan,index)=>{
   const label=utc(scan.when);
-  const option=node('option',label);option.value=String(index);el('scan').append(option);
+  const option=node('option','Scan '+(index+1)+' · '+label);option.value=String(index);el('scan').append(option);
   el(index===0?'first-time':'second-time').textContent=label;
  });
  el('scan').onchange=()=>{data=scans[Number(el('scan').value)];selected=null;render()};
@@ -71,6 +98,27 @@ function cashText(units){
  const abs=units<0n?-units:units;
  return (abs/1000000n).toLocaleString('en-US')+'.'+(abs%1000000n).toString().padStart(6,'0');
 }
+function minimumBalance(row,budget){
+ const numerator=BigInt(row.refNumerator)*BigInt(10000-budget);
+ const denominator=BigInt(row.refDenominator)*10000n;
+ const required=(numerator+denominator-1n)/denominator;
+ const minimum=BigInt(row.floorUnits);
+ return {required,minimum,balance:minimum-required};
+}
+function showBrief(shared,chosen,budget){
+ el('brief').hidden=chosen<0;
+ if(chosen<0)return;
+ const size=quantity(shared[0][chosen].size)+' '+symbol;
+ el('order-title').textContent=size+' · '+fmt(budget/100)+'% limit';
+ shared.forEach((rows,i)=>{
+  const row=rows[chosen],delta=el('delta'+(i+1));
+  delta.className='';
+  if(row.status!=='Quoted'){delta.textContent=row.status;return}
+  const {balance}=minimumBalance(row,budget);
+  delta.className=balance>0n?'above':balance<0n?'below':'';
+  delta.textContent=balance===0n?'At target':cashText(balance)+(balance>0n?' above':' below');
+ });
+}
 function cashCard(row,index,budget){
  const card=node('article','');
  card.append(node('small','SCAN '+(index+1)+'  ·  '+utc(scans[index].when)));
@@ -78,12 +126,8 @@ function cashCard(row,index,budget){
   card.append(node('strong',row.status),node('p',row.reason));
   return card;
  }
- const numerator=BigInt(row.refNumerator)*BigInt(10000-budget);
- const denominator=BigInt(row.refDenominator)*10000n;
- const required=(numerator+denominator-1n)/denominator;
- const minimum=BigInt(row.floorUnits);
+ const {required,minimum,balance}=minimumBalance(row,budget);
  const output=BigInt(row.outputUnits);
- const balance=minimum-required;
  card.className=balance>=0n?'within':'short';
  const headline=balance===0n?'Exactly at the limit':cashText(balance)+(balance>0n?' above target':' below target');
  const list=node('dl','');
@@ -140,6 +184,7 @@ function compareScans(budget){
   else if(preferred>=0)picker.selectedIndex=preferred;
  }
  const chosen=picker.selectedIndex;
+ showBrief(shared,chosen,budget);
  el('orderpick').hidden=el('cashnote').hidden=cash.hidden=chosen<0;
  cash.replaceChildren();
  if(chosen>=0)shared.forEach((rows,i)=>cash.append(cashCard(rows[chosen],i,budget)));
@@ -156,7 +201,8 @@ function largestWithin(quoted,budget){
    !largest||BigInt(r.inputUnits)>BigInt(largest.inputUnits)?r:largest,null);
 }
 function render(){
- el('stamp').textContent='Recorded '+utc(data.when)+' · Finalized mint check at slot '+(data.slot??'unavailable');
+ el('active-scan').textContent=scans.length===2?'Scan '+(scans.indexOf(data)+1)+' · ':'';
+ el('stamp').textContent=(scans.length===1?'Recorded '+utc(data.when)+' · ':'')+'Finalized mint check at slot '+(data.slot??'unavailable');
  el('price').href='https://www.coingecko.com/en/api';
  try{
   const feed=new URL(data.priceUrl);
