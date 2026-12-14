@@ -130,6 +130,9 @@ def build(folder=STUDY):
     template = (ROOT / "stability.html").read_text("utf-8")
     data = json.dumps(rows, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     page = template.replace("__TABLE__", "".join(table)).replace("__SCANS__", data)
+    for name in ("payout", "window-bill"):
+        script = (ROOT / (name + ".js")).read_text("utf-8")
+        page = page.replace("__" + name.upper().replace("-", "_") + "_JS__", script)
     (folder / "index.html").write_text(page, encoding="utf-8", newline="\n")
     return rows
 

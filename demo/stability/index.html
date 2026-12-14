@@ -26,15 +26,40 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 @media(max-width:780px){dl{grid-template-columns:repeat(2,1fr)}header{margin-bottom:18px}.hero{padding:12px 14px}table{border-spacing:2px;font-size:13px}td button{padding:9px 0}}
 @media(max-width:365px){td button{font-size:11px}}
 @media(max-width:540px){table{font-size:12px;border-spacing:1px}td,th{padding:3px 0}td button{min-width:24px;min-height:40px;border-width:1px}td button[aria-pressed=true]{outline:1px solid #172a27;outline-offset:-3px}body{font-size:15px;padding:0 10px}.legend{font-size:12px}.legend span{padding:3px 5px}header span{font-size:11px}nav{font-size:13px}#inspect h2{font-size:20px}dd{font-size:14px}}
+#bill-panel{scroll-margin-top:10px}
+#bill-tools{margin-top:14px}
+nav button[aria-pressed=true]{background:#123e34;color:#fff;border-color:#123e34}
+#coverage{scroll-margin-top:12px;overflow-wrap:anywhere}
+#coverage:focus{outline:2px solid #2d6e60}
+#bill-panel h2,#bill-panel h3{margin:0}
+#bill-panel .kicker{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;margin-bottom:6px}
+#bill-panel .field{width:min(100%,238px)}
+#payment{cursor:text;margin:4px 0 0;border:1px solid #829b92;border-radius:7px;padding:9px 12px;font-variant-numeric:tabular-nums;color:#123e34;background:#f8fbf9}
+#payment[aria-invalid=true]{border-color:#b83223}
+#coverage{padding:13px 16px;margin:15px 0;border-radius:8px}
+#coverage p{margin:2px 0 0;color:inherit;font-size:15px}
+#coverage p:empty{display:none}
+#bill-panel .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.pair>div{border-top:1px solid #ccd7ce;padding-top:12px;display:flex;flex-direction:column;align-items:start;gap:4px}
+.pair strong{font-size:clamp(18px,3vw,25px);letter-spacing:-.03em}
+.pair span{margin-bottom:8px;font-size:15px;overflow-wrap:anywhere}
+.pair button,#example{font-size:14px}
+.pair button{margin-top:auto}
+#what-if{margin-top:14px}
+#what-if button{background:#123e34;color:white;border-color:#123e34;padding:9px 14px}
+@media(max-width:600px){#bill-panel .field{width:100%}#bill-panel .pair{grid-template-columns:1fr}#bill-panel h3{font-size:16px}.pair>div{display:grid;grid-template-columns:1fr auto}.pair small,.pair span{grid-column:1/-1}.pair button{grid-column:2;grid-row:2;margin:0;line-height:1.2}.pair strong{align-self:center}}
+@media(max-width:375px){.pair>div{display:flex}.pair strong{align-self:start}#bill-tools nav,#example{font-size:13px}#bill-tools button{padding:5px 7px}#bill-tools{gap:5px}}
+#bill-panel .origin{margin-top:16px}
+#bill-panel p{max-width:none}
 </style>
 <header><a href="../index.html">← Quote Ladder</a><span>Solana · 14 Dec 2026 UTC</span></header>
 <main>
 <h1>Would the next quote still qualify?</h1>
-<p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices.</p>
+<p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices. <a href="#bill-panel">Test a fixed bill across all eight scans</a>.</p>
 <section class="bar" id="tuning" hidden>
 <div class="controls"><label for="limit">Maximum shortfall · <output id="bp">100</output> bp</label>
 <input type="range" id="limit" min="0" max="250" value="100" step="1"></div>
-<nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="150">150 bp</button></nav>
+<nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="105">105 bp</button><button data-bp="150">150 bp</button></nav>
 </section>
 <div class="hero" aria-live="polite"><output id="verdict">Recorded results at 100 bp</output><p id="context">Only a size with eight valid minimums can qualify across the full window.</p></div>
 <section>
@@ -44,8 +69,33 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 <tbody><tr><th scope="row">1</th><td class="met">74 Met</td><td class="met">48 Met</td><td class="met">57 Met</td><td class="met">49 Met</td><td class="met">49 Met</td><td class="met">66 Met</td><td class="met">62 Met</td><td class="met">36 Met</td><td>8/8</td></tr><tr><th scope="row">100</th><td class="met">77 Met</td><td class="met">51 Met</td><td class="met">61 Met</td><td class="met">52 Met</td><td class="met">52 Met</td><td class="met">71 Met</td><td class="met">68 Met</td><td class="met">41 Met</td><td>8/8</td></tr><tr><th scope="row">500</th><td class="met">89 Met</td><td class="met">64 Met</td><td class="met">74 Met</td><td class="met">64 Met</td><td class="met">64 Met</td><td class="met">83 Met</td><td class="met">80 Met</td><td class="met">53 Met</td><td>8/8</td></tr><tr><th scope="row">750</th><td class="met">97 Met</td><td class="met">72 Met</td><td class="met">81 Met</td><td class="met">72 Met</td><td class="met">72 Met</td><td class="met">91 Met</td><td class="met">88 Met</td><td class="met">61 Met</td><td>8/8</td></tr><tr><th scope="row">1,000</th><td class="quote">105 Quote only</td><td class="met">80 Met</td><td class="met">89 Met</td><td class="met">80 Met</td><td class="met">80 Met</td><td class="met">99 Met</td><td class="met">95 Met</td><td class="met">69 Met</td><td>7/8</td></tr><tr><th scope="row">1,250</th><td class="quote">112 Quote only</td><td class="met">87 Met</td><td class="met">96 Met</td><td class="met">87 Met</td><td class="met">87 Met</td><td class="quote">106 Quote only</td><td class="quote">103 Quote only</td><td class="met">76 Met</td><td>5/8</td></tr><tr><th scope="row">1,500</th><td class="quote">120 Quote only</td><td class="met">95 Met</td><td class="quote">104 Quote only</td><td class="met">95 Met</td><td class="met">95 Met</td><td class="quote">114 Quote only</td><td class="quote">111 Quote only</td><td class="met">83 Met</td><td>4/8</td></tr></tbody></table></div>
 <small>100 bp = 1%. A quote can meet the target while the minimum after Raydium’s fixed 50 bp allowance falls short. A gap breaks the change count.</small>
 </section>
+<section class="panel" id="bill-panel" hidden aria-labelledby="bill-heading">
+<div class="bar">
+<div><small class="kicker">Eight scans · One payment</small>
+<h2 id="bill-heading">Can every scan cover the bill?</h2></div>
+<div class="field"><label for="payment">Bill in USDC</label>
+<input id="payment" type="text" inputmode="decimal" value="57570" autocomplete="off" spellcheck="false" aria-describedby="bill-help"></div>
+</div>
+<p id="bill-help">One order size must meet the price limit and cover the bill in all eight scans. Orders are never combined. Network and account costs are excluded.</p>
+<div class="bar" id="bill-tools">
+<nav aria-label="Compare price limits"><span>Shortfall limit</span><button data-bp="105">105 bp</button><button data-bp="112">112 bp</button></nav>
+<button id="example" type="button">Reset example</button>
+</div>
+<div id="coverage" tabindex="-1" aria-live="polite" aria-atomic="true">
+<strong id="answer"></strong><p id="capacity"></p>
+</div>
+<div id="constraints">
+<h3 id="focus-size"></h3>
+<div class="pair">
+<div><small>Lowest minimum · USDC</small><strong id="worst-cash"></strong><span id="cash-note"></span><button type="button" id="cash-scan"></button></div>
+<div><small>Strictest price requirement</small><strong id="worst-price"></strong><span id="price-note"></span><button type="button" id="price-scan"></button></div>
+</div>
+<nav id="what-if" aria-label="Test a price limit"><button id="try-limit" type="button"></button><button id="try-size" type="button"></button></nav>
+</div>
+<small class="origin">14 Dec 2026 UTC · Historical Raydium quotes · Prices by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · No trades executed</small>
+</section>
 <section class="panel" id="inspect" hidden>
-<div class="bar"><h2 id="title"></h2><span id="state"></span></div>
+<div class="bar"><h2 id="title" tabindex="-1"></h2><span id="state"></span></div>
 <p id="story"></p><div id="numbers"></div>
 <div class="bar"><small id="time"></small><a id="raw">Inspect scan JSON</a></div>
 </section>
@@ -57,6 +107,81 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 <footer>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Quotes by <a href="https://raydium.io/">Raydium</a> · Finalized Solana slots refer to mint reads only. No orders placed.</footer>
 <script type="application/json" id="data">{"1":[{"n":"290859266110008720000000","d":"4998433628041643","quote":"58052141","minimum":"57761880","needed":74,"target":"57608182","state":"met","time":"06:05:29","age":26,"slot":481303169},{"n":"580960407163457760000000","d":"9997173521991941","quote":"58128772","minimum":"57838128","needed":48,"target":"57531342","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"72572791454313887500000","d":"1249628719268571","quote":"58039617","minimum":"57749418","needed":57,"target":"57494729","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"290518820611220700000000","d":"4998327909900403","quote":"58133411","minimum":"57842743","needed":49,"target":"57541970","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"290748237577042150000000","d":"4998589741977529","quote":"58176087","minimum":"57885206","needed":49,"target":"57584393","state":"met","time":"06:15:28","age":34,"slot":481305976},{"n":"193923323391370400000000","d":"3332345746455463","quote":"58105162","minimum":"57814636","needed":66,"target":"57612297","state":"met","time":"06:17:59","age":12,"slot":481306680},{"n":"581124436401045700000000","d":"9997033487601169","quote":"58060749","minimum":"57770445","needed":62,"target":"57548392","state":"met","time":"06:20:29","age":29,"slot":481307375},{"n":"580522063247610500000000","d":"9997027082142333","quote":"58152800","minimum":"57862036","needed":36,"target":"57488776","state":"met","time":"06:22:59","age":18,"slot":481308070}],"100":[{"n":"29085926611000872000000000","d":"4998433628041643","quote":"5803375077","minimum":"5774358201","needed":77,"target":"5760818186","state":"met","time":"06:05:28","age":25,"slot":481303169},{"n":"58096040716345776000000000","d":"9997173521991941","quote":"5810892471","minimum":"5781838008","needed":51,"target":"5753134142","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"7257279145431388750000000","d":"1249628719268571","quote":"5801197954","minimum":"5772191964","needed":61,"target":"5749472818","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"29051882061122070000000000","d":"4998327909900403","quote":"5811530719","minimum":"5782473065","needed":52,"target":"5754196956","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"29074823757704215000000000","d":"4998589741977529","quote":"5815796298","minimum":"5786717316","needed":52,"target":"5758439282","state":"met","time":"06:15:29","age":35,"slot":481305976},{"n":"19392332339137040000000000","d":"3332345746455463","quote":"5807353880","minimum":"5778317110","needed":71,"target":"5761229620","state":"met","time":"06:17:59","age":12,"slot":481306680},{"n":"58112443640104570000000000","d":"9997033487601169","quote":"5802788265","minimum":"5773774323","needed":68,"target":"5754839101","state":"met","time":"06:20:29","age":29,"slot":481307375},{"n":"58052206324761050000000000","d":"9997027082142333","quote":"5812617200","minimum":"5783554114","needed":41,"target":"5748877521","state":"met","time":"06:22:59","age":18,"slot":481308070}],"500":[{"n":"145429633055004360000000000","d":"4998433628041643","quote":"28981006435","minimum":"28836101402","needed":89,"target":"28804090929","state":"met","time":"06:05:28","age":25,"slot":481303169},{"n":"290480203581728880000000000","d":"9997173521991941","quote":"29018240340","minimum":"28873149138","needed":64,"target":"28765670709","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"36286395727156943750000000","d":"1249628719268571","quote":"28970268166","minimum":"28825416825","needed":74,"target":"28747364090","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"145259410305610350000000000","d":"4998327909900403","quote":"29021375860","minimum":"28876268980","needed":64,"target":"28770984777","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"145374118788521075000000000","d":"4998589741977529","quote":"29042499027","minimum":"28897286531","needed":64,"target":"28792196406","state":"met","time":"06:15:29","age":35,"slot":481305976},{"n":"96961661695685200000000000","d":"3332345746455463","quote":"29000771480","minimum":"28855767622","needed":83,"target":"28806148096","state":"met","time":"06:17:59","age":12,"slot":481306680},{"n":"290562218200522850000000000","d":"9997033487601169","quote":"28978200936","minimum":"28833309931","needed":80,"target":"28774195503","state":"met","time":"06:20:29","age":29,"slot":481307375},{"n":"290261031623805250000000000","d":"9997027082142333","quote":"29026746561","minimum":"28881612828","needed":53,"target":"28744387602","state":"met","time":"06:22:58","age":17,"slot":481308070}],"750":[{"n":"218144449582506540000000000","d":"4998433628041643","quote":"43437978063","minimum":"43220788172","needed":97,"target":"43206136394","state":"met","time":"06:05:29","age":26,"slot":481303169},{"n":"435720305372593320000000000","d":"9997173521991941","quote":"43489918173","minimum":"43272468582","needed":72,"target":"43148506063","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"18143197863578471875000000","d":"416542906422857","quote":"43421901386","minimum":"43204791879","needed":81,"target":"43121046135","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"217889115458415525000000000","d":"4998327909900403","quote":"43498441025","minimum":"43280948819","needed":72,"target":"43156477165","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"218061178182781612500000000","d":"4998589741977529","quote":"43529979291","minimum":"43312329394","needed":72,"target":"43188294608","state":"met","time":"06:15:29","age":35,"slot":481305976},{"n":"145442492543527800000000000","d":"3332345746455463","quote":"43467613630","minimum":"43250275561","needed":91,"target":"43209222144","state":"met","time":"06:18:00","age":13,"slot":481306680},{"n":"435843327300784275000000000","d":"9997033487601169","quote":"43433792011","minimum":"43216623050","needed":88,"target":"43161293254","state":"met","time":"06:20:29","age":29,"slot":481307375},{"n":"145130515811902625000000000","d":"3332342360714111","quote":"43506466504","minimum":"43288934171","needed":61,"target":"43116581402","state":"met","time":"06:22:59","age":18,"slot":481308070}],"1000":[{"n":"290859266110008720000000000","d":"4998433628041643","quote":"57872852733","minimum":"57583488469","needed":105,"target":"57608181858","state":"quote","time":"06:05:29","age":26,"slot":481303169},{"n":"580960407163457760000000000","d":"9997173521991941","quote":"57941661323","minimum":"57651953016","needed":80,"target":"57531341417","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"72572791454313887500000000","d":"1249628719268571","quote":"57851539966","minimum":"57562282266","needed":89,"target":"57494728180","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"290518820611220700000000000","d":"4998327909900403","quote":"57953162363","minimum":"57663396551","needed":80,"target":"57541969553","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"290748237577042150000000000","d":"4998589741977529","quote":"57995118277","minimum":"57705142685","needed":80,"target":"57584392811","state":"met","time":"06:15:29","age":35,"slot":481305976},{"n":"193923323391370400000000000","d":"3332345746455463","quote":"57912175789","minimum":"57622614910","needed":99,"target":"57612296192","state":"met","time":"06:17:59","age":12,"slot":481306680},{"n":"581124436401045700000000000","d":"9997033487601169","quote":"57867300482","minimum":"57577963979","needed":95,"target":"57548391006","state":"met","time":"06:20:29","age":29,"slot":481307375},{"n":"580522063247610500000000000","d":"9997027082142333","quote":"57963841986","minimum":"57674022776","needed":69,"target":"57488775203","state":"met","time":"06:22:59","age":18,"slot":481308070}],"1250":[{"n":"363574082637510900000000000","d":"4998433628041643","quote":"72285867394","minimum":"71924438057","needed":112,"target":"72010227323","state":"quote","time":"06:05:29","age":26,"slot":481303169},{"n":"726200508954322200000000000","d":"9997173521991941","quote":"72371329065","minimum":"72009472419","needed":87,"target":"71914176771","state":"met","time":"06:08:00","age":8,"slot":481303863},{"n":"90715989317892359375000000","d":"1249628719268571","quote":"72259247341","minimum":"71897951104","needed":96,"target":"71868410225","state":"met","time":"06:10:29","age":16,"slot":481304568},{"n":"363148525764025875000000000","d":"4998327909900403","quote":"72385821507","minimum":"72023892399","needed":87,"target":"71927461941","state":"met","time":"06:12:59","age":15,"slot":481305273},{"n":"363435296971302687500000000","d":"4998589741977529","quote":"72437998345","minimum":"72075808353","needed":87,"target":"71980491014","state":"met","time":"06:15:29","age":35,"slot":481305976},{"n":"242404154239213000000000000","d":"3332345746455463","quote":"72334841531","minimum":"71973167323","needed":106,"target":"72015370240","state":"quote","time":"06:18:00","age":13,"slot":481306680},{"n":"726405545501307125000000000","d":"9997033487601169","quote":"72278885212","minimum":"71917490785","needed":103,"target":"71935488757","state":"quote","time":"06:20:29","age":29,"slot":481307375},{"n":"725652579059513125000000000","d":"9997027082142333","quote":"72402538112","minimum":"72040525421","needed":76,"target":"71860969003","state":"met","time":"06:22:59","age":18,"slot":481308070}],"1500":[{"n":"436288899165013080000000000","d":"4998433628041643","quote":"86676787379","minimum":"86243403442","needed":120,"target":"86412272787","state":"quote","time":"06:05:30","age":27,"slot":481303169},{"n":"871440610745186640000000000","d":"9997173521991941","quote":"86778986678","minimum":"86345091744","needed":95,"target":"86297012125","state":"met","time":"06:08:01","age":9,"slot":481303863},{"n":"36286395727156943750000000","d":"416542906422857","quote":"86644792420","minimum":"86211568457","needed":104,"target":"86242092270","state":"quote","time":"06:10:30","age":17,"slot":481304568},{"n":"435778230916831050000000000","d":"4998327909900403","quote":"86796583456","minimum":"86362600538","needed":95,"target":"86312954329","state":"met","time":"06:13:00","age":16,"slot":481305273},{"n":"436122356365563225000000000","d":"4998589741977529","quote":"86859002960","minimum":"86424707945","needed":95,"target":"86376589216","state":"met","time":"06:15:30","age":36,"slot":481305976},{"n":"290884985087055600000000000","d":"3332345746455463","quote":"86735436106","minimum":"86301758925","needed":114,"target":"86418444288","state":"quote","time":"06:18:00","age":13,"slot":481306680},{"n":"871686654601568550000000000","d":"9997033487601169","quote":"86668262320","minimum":"86234921008","needed":111,"target":"86322586508","state":"quote","time":"06:20:30","age":30,"slot":481307375},{"n":"290261031623805250000000000","d":"3332342360714111","quote":"86816566055","minimum":"86382483224","needed":83,"target":"86233162804","state":"met","time":"06:23:00","age":19,"slot":481308070}]}</script>
 <script>
+// Both observations must independently cover the same bill and their own
+// reference targets. Compare exact USDC base units throughout.
+function billUnits(text) {
+  const match = /^([0-9]{1,14})(?:\.([0-9]{1,6}))?$/.exec(text.trim());
+  if (!match) return null;
+  const units = BigInt(match[1]) * 1000000n + BigInt((match[2] || '').padEnd(6, '0'));
+  return units > 0n && units < (1n << 64n) ? units : null;
+}
+
+function compareBill(scans, symbol, bill, budget) {
+  if (scans.length !== 2 || typeof bill !== 'bigint' || bill <= 0n ||
+      bill >= (1n << 64n) || !Number.isInteger(budget) || budget < 0 || budget > 500) {
+    throw new RangeError('Expected two scans, a positive USDC amount and a limit in 0–500 bp');
+  }
+  // describe_scan rejects duplicate input sizes. Keep the union here so a
+  // missing size is visible even when it appeared only in the second scan.
+  const bySize = scans.map(scan => new Map(scan.rows
+    .filter(row => row.symbol === symbol && row.inputUnits)
+    .map(row => [row.inputUnits, row])));
+  const sizes = [...new Set(bySize.flatMap(map => [...map.keys()]))];
+  sizes.sort((a, b) => BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0);
+  const checks = sizes.map(key => {
+    const pair = bySize.map(map => map.get(key));
+    const size = (pair[0] || pair[1]).size;
+    const missing = pair.flatMap((r, i) => r?.status === 'Quoted' ? [] : [i + 1]);
+    if (missing.length) return {key, size, missing, pass: false};
+    const floors = pair.map(r => BigInt(r.floorUnits));
+    const lower = floors[0] < floors[1] ? floors[0] : floors[1];
+    const at = floors[0] === floors[1] ? 'both' : floors[0] < floors[1] ? '1' : '2';
+    // budgetNeeded is the Python scorer's exact ceiling, never the display gap.
+    const needed = Math.max(0, ...pair.map(r => r.budgetNeeded));
+    const margin = lower - bill;
+    return {key, size, lower, at, needed, margin, pass: margin >= 0n && needed <= budget};
+  });
+  // The largest proceeds can come from a smaller order. Inspect every pair.
+  const capacity = checks.reduce((best, row) =>
+    !row.missing && row.needed <= budget && (!best || row.lower > best.lower) ? row : best, null);
+  return {checks, smallest: checks.find(r => r.pass) || null, capacity};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {billUnits, compareBill};
+
+// Each size is one hypothetical sale repeated in eight different markets.
+// The lowest cash amount and the strictest price limit can occur in different scans.
+function windowCoverage(rows, bill, bp) {
+  if (typeof bill !== 'bigint' || bill <= 0n || bill >= (1n << 64n) ||
+      !Number.isInteger(bp) || bp < 0 || bp > 250) {
+    throw new RangeError('Check the USDC amount and the 0–250 bp price limit');
+  }
+  const results = Object.entries(rows).map(([size, cells]) => {
+    if (cells.length !== 8 || cells.some(c => c.reason !== undefined)) {
+      return {size, complete: false};
+    }
+    let cashScan = 0, priceScan = 0;
+    for (const [i, c] of cells.entries()) {
+      if (BigInt(c.minimum) < BigInt(cells[cashScan].minimum)) cashScan = i;
+      if (c.needed > cells[priceScan].needed) priceScan = i;
+    }
+    const minimum = BigInt(cells[cashScan].minimum);
+    const needed = Math.max(0, cells[priceScan].needed);
+    return {size, complete: true, cashScan, priceScan, minimum, needed,
+            margin: minimum - bill, pass: minimum >= bill && needed <= bp};
+  });
+  results.sort((a, b) => Number(a.size) - Number(b.size));
+  const smallest = results.find(r => r.pass) || null;
+  const byPrice = results.filter(r => r.complete && r.needed <= bp);
+  const capacity = byPrice.reduce((best, r) =>
+    (!best || r.minimum > best.minimum) ? r : best, null);
+  const firstLimit = results.filter(r => r.complete && r.minimum >= bill)
+    .reduce((best, r) => (!best || r.needed < best.needed) ? r : best, null);
+  return {results, smallest, capacity, firstLimit};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {windowCoverage};
+
 const $=id=>document.getElementById(id), rows=JSON.parse($('data').textContent)
 const labels={met:'Minimum met',quote:'Quote only',miss:'Both below',gap:'Unavailable'}
 const marks={met:'✓',quote:'~',miss:'×',gap:'–'}
@@ -86,9 +211,79 @@ for(const [i,s] of Object.keys(rows).entries()){
     return b
   })
 }
+function focusOrder(s, j){
+  size=s;scan=j;render()
+  $('inspect').scrollIntoView({block:'nearest'})
+  $('title').focus({preventScroll:true})
+}
+function selectExample(row,j){
+  size=row.size;scan=j;render()
+  $('coverage').focus({preventScroll:true})
+  $('coverage').scrollIntoView({block:'nearest'})
+}
+function renderBill(bp){
+  const bill=billUnits($('payment').value)
+  const valid=bill!==null
+  $('payment').setAttribute('aria-invalid',String(!valid))
+  $('constraints').hidden=!valid
+  $('capacity').textContent=''
+  if(!valid){
+    $('answer').textContent='Enter 0.000001 to 18446744073709.551615 USDC. Use up to six decimals and no commas.'
+    $('coverage').className='gap'
+    return
+  }
+  const {results,smallest,capacity,firstLimit}=windowCoverage(rows,bill,bp)
+  const selected=results.find(r=>r.size===size)
+  const complete=results.filter(r=>r.complete).length
+  $('coverage').className=smallest?'met':complete?'quote':'gap'
+  $('answer').textContent=smallest
+    ?fmt(smallest.size)+' WSOL was the smallest sample to cover the bill at '+bp+' bp in all eight scans.'
+    :complete?'No fully observed size covered the bill within '+bp+' bp in all eight scans.'
+    :'No size has eight valid quotes. Coverage is unknown.'
+  let text=capacity?'At '+bp+' bp, the best minimum across all eight scans was '+amount(capacity.minimum)+' USDC ('+fmt(capacity.size)+' WSOL).':''
+  if(capacity&&capacity.margin<0n)text+=' That left '+amount(-capacity.margin)+' USDC uncovered.'
+  if(complete<results.length)text+=' Sizes with gaps are excluded.'
+  if(!smallest && complete && !firstLimit)text+=' No fully observed size covers this amount, even without a price limit.'
+  if(!smallest && firstLimit && firstLimit.needed>250)text+=' The lowest qualifying limit is above the 250 bp range.'
+  $('capacity').textContent=text.trim()
+  $('focus-size').textContent=fmt(size)+' WSOL · Selected in the grid'
+  const tryLimit=$('try-limit'),trySize=$('try-size')
+  tryLimit.hidden=!!smallest||!firstLimit||firstLimit.needed>250
+  if(!tryLimit.hidden){
+    tryLimit.textContent='Try '+firstLimit.needed+' bp with '+fmt(firstLimit.size)+' WSOL'
+    tryLimit.onclick=()=>{$('limit').value=firstLimit.needed;selectExample(firstLimit,firstLimit.priceScan)}
+  }
+  trySize.hidden=!smallest||size===smallest.size
+  if(!trySize.hidden){
+    trySize.textContent='Select '+fmt(smallest.size)+' WSOL'
+    trySize.onclick=()=>selectExample(smallest,smallest.cashScan)
+  }
+  $('what-if').hidden=tryLimit.hidden&&trySize.hidden
+  $('cash-scan').hidden=$('price-scan').hidden=!selected.complete
+  if(!selected.complete){
+    $('worst-cash').textContent=$('worst-price').textContent='Incomplete'
+    $('cash-note').textContent='At least one scan is missing or invalid.'
+    $('price-note').textContent='Eight valid scans required.'
+    return
+  }
+  const {minimum,needed,margin,cashScan,priceScan}=selected
+  $('worst-cash').textContent=amount(minimum)
+  $('cash-note').textContent=margin===0n?'Exactly covers the bill':amount(margin<0n?-margin:margin)+' USDC '+(margin<0n?'short':'to spare')
+  $('worst-price').textContent=needed+' bp'
+  $('price-note').textContent=needed<=bp?'Within the '+bp+' bp limit':(needed-bp)+' bp above the limit'
+  for(const [id,j] of [['cash-scan',cashScan],['price-scan',priceScan]]){
+    $(id).textContent='Inspect scan 0'+(j+1)
+    $(id).onclick=()=>focusOrder(size,j)
+  }
+}
+$('payment').oninput=()=>renderBill(Number($('limit').value))
+$('example').onclick=()=>{$('payment').value='57570';$('limit').value=100;size='1000';scan=0;render()}
+$('bill-panel').hidden=false
 function render(){
   const bp=Number($('limit').value)
   $('bp').textContent=bp
+  document.querySelectorAll('[data-bp]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.bp)===bp)))
+  renderBill(bp)
   let largest=0,gaps=0,only=0,valid=0,changes=0,pass=0
   for(const [i,s] of Object.keys(rows).entries()){
     let last=null,count=0

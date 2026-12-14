@@ -26,15 +26,40 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 @media(max-width:780px){dl{grid-template-columns:repeat(2,1fr)}header{margin-bottom:18px}.hero{padding:12px 14px}table{border-spacing:2px;font-size:13px}td button{padding:9px 0}}
 @media(max-width:365px){td button{font-size:11px}}
 @media(max-width:540px){table{font-size:12px;border-spacing:1px}td,th{padding:3px 0}td button{min-width:24px;min-height:40px;border-width:1px}td button[aria-pressed=true]{outline:1px solid #172a27;outline-offset:-3px}body{font-size:15px;padding:0 10px}.legend{font-size:12px}.legend span{padding:3px 5px}header span{font-size:11px}nav{font-size:13px}#inspect h2{font-size:20px}dd{font-size:14px}}
+#bill-panel{scroll-margin-top:10px}
+#bill-tools{margin-top:14px}
+nav button[aria-pressed=true]{background:#123e34;color:#fff;border-color:#123e34}
+#coverage{scroll-margin-top:12px;overflow-wrap:anywhere}
+#coverage:focus{outline:2px solid #2d6e60}
+#bill-panel h2,#bill-panel h3{margin:0}
+#bill-panel .kicker{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;margin-bottom:6px}
+#bill-panel .field{width:min(100%,238px)}
+#payment{cursor:text;margin:4px 0 0;border:1px solid #829b92;border-radius:7px;padding:9px 12px;font-variant-numeric:tabular-nums;color:#123e34;background:#f8fbf9}
+#payment[aria-invalid=true]{border-color:#b83223}
+#coverage{padding:13px 16px;margin:15px 0;border-radius:8px}
+#coverage p{margin:2px 0 0;color:inherit;font-size:15px}
+#coverage p:empty{display:none}
+#bill-panel .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.pair>div{border-top:1px solid #ccd7ce;padding-top:12px;display:flex;flex-direction:column;align-items:start;gap:4px}
+.pair strong{font-size:clamp(18px,3vw,25px);letter-spacing:-.03em}
+.pair span{margin-bottom:8px;font-size:15px;overflow-wrap:anywhere}
+.pair button,#example{font-size:14px}
+.pair button{margin-top:auto}
+#what-if{margin-top:14px}
+#what-if button{background:#123e34;color:white;border-color:#123e34;padding:9px 14px}
+@media(max-width:600px){#bill-panel .field{width:100%}#bill-panel .pair{grid-template-columns:1fr}#bill-panel h3{font-size:16px}.pair>div{display:grid;grid-template-columns:1fr auto}.pair small,.pair span{grid-column:1/-1}.pair button{grid-column:2;grid-row:2;margin:0;line-height:1.2}.pair strong{align-self:center}}
+@media(max-width:375px){.pair>div{display:flex}.pair strong{align-self:start}#bill-tools nav,#example{font-size:13px}#bill-tools button{padding:5px 7px}#bill-tools{gap:5px}}
+#bill-panel .origin{margin-top:16px}
+#bill-panel p{max-width:none}
 </style>
 <header><a href="../index.html">← Quote Ladder</a><span>Solana · 14 Dec 2026 UTC</span></header>
 <main>
 <h1>Would the next quote still qualify?</h1>
-<p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices.</p>
+<p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices. <a href="#bill-panel">Test a fixed bill across all eight scans</a>.</p>
 <section class="bar" id="tuning" hidden>
 <div class="controls"><label for="limit">Maximum shortfall · <output id="bp">100</output> bp</label>
 <input type="range" id="limit" min="0" max="250" value="100" step="1"></div>
-<nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="150">150 bp</button></nav>
+<nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="105">105 bp</button><button data-bp="150">150 bp</button></nav>
 </section>
 <div class="hero" aria-live="polite"><output id="verdict">Recorded results at 100 bp</output><p id="context">Only a size with eight valid minimums can qualify across the full window.</p></div>
 <section>
@@ -44,8 +69,33 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 <tbody>__TABLE__</tbody></table></div>
 <small>100 bp = 1%. A quote can meet the target while the minimum after Raydium’s fixed 50 bp allowance falls short. A gap breaks the change count.</small>
 </section>
+<section class="panel" id="bill-panel" hidden aria-labelledby="bill-heading">
+<div class="bar">
+<div><small class="kicker">Eight scans · One payment</small>
+<h2 id="bill-heading">Can every scan cover the bill?</h2></div>
+<div class="field"><label for="payment">Bill in USDC</label>
+<input id="payment" type="text" inputmode="decimal" value="57570" autocomplete="off" spellcheck="false" aria-describedby="bill-help"></div>
+</div>
+<p id="bill-help">One order size must meet the price limit and cover the bill in all eight scans. Orders are never combined. Network and account costs are excluded.</p>
+<div class="bar" id="bill-tools">
+<nav aria-label="Compare price limits"><span>Shortfall limit</span><button data-bp="105">105 bp</button><button data-bp="112">112 bp</button></nav>
+<button id="example" type="button">Reset example</button>
+</div>
+<div id="coverage" tabindex="-1" aria-live="polite" aria-atomic="true">
+<strong id="answer"></strong><p id="capacity"></p>
+</div>
+<div id="constraints">
+<h3 id="focus-size"></h3>
+<div class="pair">
+<div><small>Lowest minimum · USDC</small><strong id="worst-cash"></strong><span id="cash-note"></span><button type="button" id="cash-scan"></button></div>
+<div><small>Strictest price requirement</small><strong id="worst-price"></strong><span id="price-note"></span><button type="button" id="price-scan"></button></div>
+</div>
+<nav id="what-if" aria-label="Test a price limit"><button id="try-limit" type="button"></button><button id="try-size" type="button"></button></nav>
+</div>
+<small class="origin">14 Dec 2026 UTC · Historical Raydium quotes · Prices by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · No trades executed</small>
+</section>
 <section class="panel" id="inspect" hidden>
-<div class="bar"><h2 id="title"></h2><span id="state"></span></div>
+<div class="bar"><h2 id="title" tabindex="-1"></h2><span id="state"></span></div>
 <p id="story"></p><div id="numbers"></div>
 <div class="bar"><small id="time"></small><a id="raw">Inspect scan JSON</a></div>
 </section>
@@ -57,6 +107,8 @@ dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:
 <footer>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Quotes by <a href="https://raydium.io/">Raydium</a> · Finalized Solana slots refer to mint reads only. No orders placed.</footer>
 <script type="application/json" id="data">__SCANS__</script>
 <script>
+__PAYOUT_JS__
+__WINDOW_BILL_JS__
 const $=id=>document.getElementById(id), rows=JSON.parse($('data').textContent)
 const labels={met:'Minimum met',quote:'Quote only',miss:'Both below',gap:'Unavailable'}
 const marks={met:'✓',quote:'~',miss:'×',gap:'–'}
@@ -86,9 +138,79 @@ for(const [i,s] of Object.keys(rows).entries()){
     return b
   })
 }
+function focusOrder(s, j){
+  size=s;scan=j;render()
+  $('inspect').scrollIntoView({block:'nearest'})
+  $('title').focus({preventScroll:true})
+}
+function selectExample(row,j){
+  size=row.size;scan=j;render()
+  $('coverage').focus({preventScroll:true})
+  $('coverage').scrollIntoView({block:'nearest'})
+}
+function renderBill(bp){
+  const bill=billUnits($('payment').value)
+  const valid=bill!==null
+  $('payment').setAttribute('aria-invalid',String(!valid))
+  $('constraints').hidden=!valid
+  $('capacity').textContent=''
+  if(!valid){
+    $('answer').textContent='Enter 0.000001 to 18446744073709.551615 USDC. Use up to six decimals and no commas.'
+    $('coverage').className='gap'
+    return
+  }
+  const {results,smallest,capacity,firstLimit}=windowCoverage(rows,bill,bp)
+  const selected=results.find(r=>r.size===size)
+  const complete=results.filter(r=>r.complete).length
+  $('coverage').className=smallest?'met':complete?'quote':'gap'
+  $('answer').textContent=smallest
+    ?fmt(smallest.size)+' WSOL was the smallest sample to cover the bill at '+bp+' bp in all eight scans.'
+    :complete?'No fully observed size covered the bill within '+bp+' bp in all eight scans.'
+    :'No size has eight valid quotes. Coverage is unknown.'
+  let text=capacity?'At '+bp+' bp, the best minimum across all eight scans was '+amount(capacity.minimum)+' USDC ('+fmt(capacity.size)+' WSOL).':''
+  if(capacity&&capacity.margin<0n)text+=' That left '+amount(-capacity.margin)+' USDC uncovered.'
+  if(complete<results.length)text+=' Sizes with gaps are excluded.'
+  if(!smallest && complete && !firstLimit)text+=' No fully observed size covers this amount, even without a price limit.'
+  if(!smallest && firstLimit && firstLimit.needed>250)text+=' The lowest qualifying limit is above the 250 bp range.'
+  $('capacity').textContent=text.trim()
+  $('focus-size').textContent=fmt(size)+' WSOL · Selected in the grid'
+  const tryLimit=$('try-limit'),trySize=$('try-size')
+  tryLimit.hidden=!!smallest||!firstLimit||firstLimit.needed>250
+  if(!tryLimit.hidden){
+    tryLimit.textContent='Try '+firstLimit.needed+' bp with '+fmt(firstLimit.size)+' WSOL'
+    tryLimit.onclick=()=>{$('limit').value=firstLimit.needed;selectExample(firstLimit,firstLimit.priceScan)}
+  }
+  trySize.hidden=!smallest||size===smallest.size
+  if(!trySize.hidden){
+    trySize.textContent='Select '+fmt(smallest.size)+' WSOL'
+    trySize.onclick=()=>selectExample(smallest,smallest.cashScan)
+  }
+  $('what-if').hidden=tryLimit.hidden&&trySize.hidden
+  $('cash-scan').hidden=$('price-scan').hidden=!selected.complete
+  if(!selected.complete){
+    $('worst-cash').textContent=$('worst-price').textContent='Incomplete'
+    $('cash-note').textContent='At least one scan is missing or invalid.'
+    $('price-note').textContent='Eight valid scans required.'
+    return
+  }
+  const {minimum,needed,margin,cashScan,priceScan}=selected
+  $('worst-cash').textContent=amount(minimum)
+  $('cash-note').textContent=margin===0n?'Exactly covers the bill':amount(margin<0n?-margin:margin)+' USDC '+(margin<0n?'short':'to spare')
+  $('worst-price').textContent=needed+' bp'
+  $('price-note').textContent=needed<=bp?'Within the '+bp+' bp limit':(needed-bp)+' bp above the limit'
+  for(const [id,j] of [['cash-scan',cashScan],['price-scan',priceScan]]){
+    $(id).textContent='Inspect scan 0'+(j+1)
+    $(id).onclick=()=>focusOrder(size,j)
+  }
+}
+$('payment').oninput=()=>renderBill(Number($('limit').value))
+$('example').onclick=()=>{$('payment').value='57570';$('limit').value=100;size='1000';scan=0;render()}
+$('bill-panel').hidden=false
 function render(){
   const bp=Number($('limit').value)
   $('bp').textContent=bp
+  document.querySelectorAll('[data-bp]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.bp)===bp)))
+  renderBill(bp)
   let largest=0,gaps=0,only=0,valid=0,changes=0,pass=0
   for(const [i,s] of Object.keys(rows).entries()){
     let last=null,count=0

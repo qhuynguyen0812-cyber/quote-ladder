@@ -302,7 +302,7 @@ def build(bundle, dest, comparison=None):
         (dest/"comparison-evidence.json").write_text(json.dumps(comparison,indent=2,allow_nan=False),encoding="utf-8")
     template=(HERE/"template.html").read_text(encoding="utf-8")
     template=template.replace("__PAYOUT_JS__", (HERE/"payout.js").read_text(encoding="utf-8"))
-    link = '<p><a href="stability/index.html">Would the next quote still qualify?</a> Check eight WSOL scans at the same limit.</p>'
+    link = '<p><a href="stability/index.html">Would the next quote still qualify?</a> Check eight WSOL scans at the same limit or <a href="stability/index.html#bill-panel">test a fixed USDC bill</a>.</p>'
     template = template.replace("__WINDOW__", link if (dest/"stability/index.html").is_file() else "")
     (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8",newline="\n")
     return data["rows"]

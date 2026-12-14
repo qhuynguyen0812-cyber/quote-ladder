@@ -23,6 +23,18 @@ The [recorded plan](demo/stability/plan.json) fixed the sizes, 50 bp Raydium all
 
 Run `python stability.py` to rebuild the view entirely from the archived scans, then `python -m unittest discover` to check it. For a new capture, a provider rate limit can leave a row unavailable. Keep that observation separate from the fixed study.
 
+### Would every minimum cover a 57,570 USDC payment?
+
+[Try the fixed bill](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html#bill-panel). The price grid answers one question. The payment panel adds a second check on actual USDC units. One sampled size must meet both conditions in all eight recordings.
+
+- At **105 bp**, 1,000 WSOL clears every price target. [Scan 01](demo/stability/01.json) sets that limit. The lowest minimum comes from [scan 03](demo/stability/03.json) at **57,562.282266 USDC**, leaving the bill **7.717734 USDC short**.
+- Click **Try 112 bp with 1,250 WSOL**. That is the first whole-bp limit at which a sampled size covers this bill across the window. Its lowest minimum is 71,897.951104 USDC.
+- Click **105 bp**. Enter `57562.282266` and then `57562.282267`. One micro-USDC changes the answer. Missing observations exclude a size. The amount stays in this tab.
+
+The minimum is conditional on successful execution. Network fees and account costs are excluded. This comparison uses recorded quotes and makes no forecast.
+
+![The 1,000 WSOL minimum meets the price limit in all eight scans but misses the payment in scan 03](screenshots/window-bill.png)
+
 ## Could both scans cover a 56,500 USDC payment?
 
 [Check the same bill at 109 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=109&scan=2#payout). Selling 1,000 WSOL met the price limit in both recordings. The second minimum was **56,494.153488 USDC**, leaving **5.846512 USDC** uncovered before costs. The 10,000 WSOL sample cleared the bill but needed 970 bp. None of the five sampled sizes passed both tests.
@@ -31,7 +43,7 @@ Run `python stability.py` to rebuild the view entirely from the archived scans, 
 2. Choose **Add 0.000001 USDC**. One more unit rules it out. Changing the price limit cannot raise the recorded proceeds.
 3. Choose **Compare** on that row to see the quotes, the CoinGecko references and the timestamps. The comparison link omits the bill amount.
 
-For each size, take the lower Raydium minimum and the higher of the two required shortfall limits. The tool checks every size independently and reports the smallest qualifying input. It excludes orders missing either quote and never interpolates or adds orders. A smaller order can have a better price. The amounts precede fees and come from historical snapshots.
+For each size, take the lower Raydium minimum and the higher of the two required shortfall limits. The tool checks every size independently and reports the smallest qualifying input. It excludes orders missing either quote and never interpolates or adds orders. A smaller order can have a better price. The historical amounts exclude network fees and account costs.
 
 ## Why the 1,000 WSOL decision flipped
 
@@ -73,7 +85,7 @@ python ladder.py capture --out scan-new
 python ladder.py replay --input demo/evidence.json --compare-with demo/comparison-evidence.json --out scan-pair
 ```
 
-For the additional browser calculation tests, run `node --test test_payout.cjs` with Node.js 20 or later. This optional suite checks the embedded script, all 501 price limits and one-unit boundaries for each usable quote. The two-scan view includes the fixed payment check.
+For the additional browser calculation tests, run `node --test test_payout.cjs test_window.cjs` with Node.js 20 or later. This optional suite checks the embedded script, all 501 price limits and one-unit boundaries for each usable quote. The eight-scan tests independently check all 251 price settings against each recorded minimum and one micro-USDC above it.
 
 To test a proposed order size, use e.g. `python ladder.py capture --sizes WSOL=0.5,5,50 --sizes JUP=250,2500 --out scan-custom`. Each size is validated in integer token units. Up to eight distinct sizes per asset are supported.
 
