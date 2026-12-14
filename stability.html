@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eight scans · Quote Ladder</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:1110px;padding:0 clamp(14px,4vw,44px);background:#f6f7f2;color:#172a27;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #ccd7ce;padding:18px 0;margin-bottom:30px}header a{font-weight:700;text-decoration:none}
+a{color:#194fb5;text-underline-offset:.15em}p{margin:7px 0;color:#405952;max-width:80ch}header span,.tag{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#446459}
+h1,h2{line-height:1.1;letter-spacing:-.04em;margin:0 0 12px}h1{font-size:clamp(32px,5vw,52px)}h2{font-size:24px}
+section{margin:22px 0}button,select,input{cursor:pointer;font:inherit}button,select{border:1px solid #9eafa8;border-radius:6px;background:white;padding:5px 10px;color:inherit;font-weight:600}
+:focus-visible{outline:3px solid #2755e9;outline-offset:3px}label{font-weight:600}input{width:100%;margin:8px 0;accent-color:#08634c}
+nav,.legend{justify-content:flex-start}.controls{min-width:min(330px,100%);flex:1}nav{gap:6px;font-size:14px}
+#verdict{display:block;font-size:clamp(22px,3vw,31px);font-weight:650;letter-spacing:-.03em}
+.hero{background:#123e34;color:#effcf6;padding:16px 22px;border-radius:10px;margin:18px 0}.hero p{color:#d8efe3;margin:3px 0;max-width:none}
+table{border-collapse:separate;width:100%;border-spacing:4px;text-align:center;font-size:15px}th{font-weight:650}
+td,th{padding:5px 2px}td,td button{border-radius:5px}td button{width:100%;display:block;padding:8px 2px;color:inherit;background:transparent;border:2px solid transparent}
+td button:hover{border-color:currentColor}td button[aria-pressed=true]{border-color:#192d29;box-shadow:0 0 0 2px white inset}
+td:has(button){padding:0}.met{background:#d3efe1;color:#074938}.quote{background:#ffe8be;color:#6c3702}.miss{background:#f7d8d2;color:#872212}.gap{background:#dde1e6;color:#32465b}
+.legend{font-size:14px;gap:6px}.legend span,#state{border-radius:5px;padding:3px 8px;font-weight:600}caption{text-align:left;color:#405952;font-size:14px;padding:4px 0}
+.panel{border:1px solid #ccd7ce;border-radius:12px;padding:clamp(12px,2.4vw,24px);background:white}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}dd{margin:0;font-weight:650;font-size:clamp(15px,1.6vw,19px);letter-spacing:-.03em}
+dt,small,footer{font-size:14px;color:#405952}small{display:block}footer{padding:20px 0 36px;border-top:1px solid #ccd7ce}summary{cursor:pointer;font-weight:600}
+#inspect{scroll-margin-top:8px}#inspect h2{margin:0}.scroll{overflow:auto}#sources{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:780px){dl{grid-template-columns:repeat(2,1fr)}header{margin-bottom:18px}.hero{padding:12px 14px}table{border-spacing:2px;font-size:13px}td button{padding:9px 0}}
+@media(max-width:365px){td button{font-size:11px}}
+@media(max-width:540px){table{font-size:12px;border-spacing:1px}td,th{padding:3px 0}td button{min-width:24px;min-height:40px;border-width:1px}td button[aria-pressed=true]{outline:1px solid #172a27;outline-offset:-3px}body{font-size:15px;padding:0 10px}.legend{font-size:12px}.legend span{padding:3px 5px}header span{font-size:11px}nav{font-size:13px}#inspect h2{font-size:20px}dd{font-size:14px}}
+</style>
+<header><a href="../index.html">← Quote Ladder</a><span>Solana · 14 Dec 2026 UTC</span></header>
+<main>
+<h1>Would the next quote still qualify?</h1>
+<p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices.</p>
+<section class="bar" id="tuning" hidden>
+<div class="controls"><label for="limit">Maximum shortfall · <output id="bp">100</output> bp</label>
+<input type="range" id="limit" min="0" max="250" value="100" step="1"></div>
+<nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="150">150 bp</button></nav>
+</section>
+<div class="hero" aria-live="polite"><output id="verdict">Recorded results at 100 bp</output><p id="context">Only a size with eight valid minimums can qualify across the full window.</p></div>
+<section>
+<div class="legend"><span class="met">✓ Minimum met</span><span class="quote">~ Quote only</span><span class="miss">× Both below</span><span class="gap">– Gap</span></div>
+<div class="scroll"><table><caption>First passing limit in bp for each minimum. Select any cell to inspect it. The last column counts minimums within budget.</caption>
+<thead><tr><th scope="col">WSOL</th><th scope="col">01</th><th scope="col">02</th><th scope="col">03</th><th scope="col">04</th><th scope="col">05</th><th scope="col">06</th><th scope="col">07</th><th scope="col">08</th><th scope="col">Met</th></tr></thead>
+<tbody>__TABLE__</tbody></table></div>
+<small>100 bp = 1%. A quote can meet the target while the minimum after Raydium’s fixed 50 bp allowance falls short. A gap breaks the change count.</small>
+</section>
+<section class="panel" id="inspect" hidden>
+<div class="bar"><h2 id="title"></h2><span id="state"></span></div>
+<p id="story"></p><div id="numbers"></div>
+<div class="bar"><small id="time"></small><a id="raw">Inspect scan JSON</a></div>
+</section>
+<section><details><summary>What counts as meeting the target?</summary>
+<p>Divide the USD price of WSOL by that of USDC, then multiply by size. Apply the selected shortfall and round up to one millionth of a USDC. Equality passes. Each scan checks mainnet mint identities, the timing of both prices (at most 300 seconds old) and the exact route amounts.</p>
+<p>Only the selected limit changes. The study keeps the quotes, times and allowance fixed. A change is a switch between passing and missing the minimum in adjacent valid scans. Results apply only to these samples. They exclude network and account costs and cannot show execution, later liquidity or the likelihood of a future fill.</p></details>
+<p id="sources"><a href="plan.json">Original plan</a><a href="01.json">Scan 01</a><a href="02.json">Scan 02</a><a href="03.json">Scan 03</a><a href="04.json">Scan 04</a><a href="05.json">Scan 05</a><a href="06.json">Scan 06</a><a href="07.json">Scan 07</a><a href="08.json">Scan 08</a></p></section>
+</main>
+<footer>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Quotes by <a href="https://raydium.io/">Raydium</a> · Finalized Solana slots refer to mint reads only. No orders placed.</footer>
+<script type="application/json" id="data">__SCANS__</script>
+<script>
+const $=id=>document.getElementById(id), rows=JSON.parse($('data').textContent)
+const labels={met:'Minimum met',quote:'Quote only',miss:'Both below',gap:'Unavailable'}
+const marks={met:'✓',quote:'~',miss:'×',gap:'–'}
+const fmt=v=>Number(v).toLocaleString('en-US')
+let size='1000', scan=0
+function amount(v){
+  const x=v<0n?-v:v
+  return (v<0n?'−':'')+(x/1000000n).toLocaleString('en-US')+'.'+String(x%1000000n).padStart(6,'0')
+}
+function check(c,bp){
+  if(c.reason!==undefined)return {state:'gap'}
+  const d=BigInt(c.d)*10000n, t=(BigInt(c.n)*BigInt(10000-bp)+d-1n)/d
+  const q=BigInt(c.quote), m=BigInt(c.minimum)
+  return {state:m>=t?'met':q>=t?'quote':'miss',t,q,m}
+}
+const table=document.querySelector('tbody')
+const buttons={}
+for(const [i,s] of Object.keys(rows).entries()){
+  buttons[s]=rows[s].map((c,j)=>{
+    const b=document.createElement('button')
+    b.onclick=()=>{
+      size=s;scan=j;render()
+      if($('inspect').getBoundingClientRect().bottom>innerHeight)$('inspect').scrollIntoView({block:'nearest'})
+    }
+    table.rows[i].cells[j+1].replaceChildren(b)
+    b.setAttribute('aria-controls','inspect')
+    return b
+  })
+}
+function render(){
+  const bp=Number($('limit').value)
+  $('bp').textContent=bp
+  let largest=0,gaps=0,only=0,valid=0,changes=0,pass=0
+  for(const [i,s] of Object.keys(rows).entries()){
+    let last=null,count=0
+    rows[s].forEach((c,j)=>{
+      const {state}=check(c,bp), b=buttons[s][j]
+      const met=state==='gap'?null:state==='met'
+      if(met===null)gaps++
+      else valid++
+      if(met)count++
+      if(state==='quote')only++
+      if(s===size&&last!==null&&met!==null&&met!==last)changes++
+      last=met
+      b.parentElement.className=state
+      b.setAttribute('aria-pressed',String(size===s&&j===scan))
+      const val=c.needed===undefined?'':String(c.needed)
+      b.textContent=marks[state]+val
+      b.setAttribute('aria-label',fmt(s)+' WSOL, scan '+(j+1)+', '+labels[state]+(val?', needs '+val+' bp':''))
+    })
+    if(count===8)largest=s
+    if(size===s)pass=count
+    table.rows[i].cells[9].textContent=count+'/8'
+  }
+  $('verdict').textContent=largest?fmt(largest)+' WSOL was the largest size to meet all eight targets':'No size met all eight targets'
+  $('context').textContent=only+' of '+valid+' valid quotes met the target only before the allowance. '+gaps+' gaps. Historical quotes only.'
+  const c=rows[size][scan],{state,t,q,m}=check(c,bp)
+  $('title').textContent=fmt(size)+' WSOL · Scan 0'+(scan+1)
+  $('state').textContent=labels[state];$('state').className=state
+  $('story').textContent=pass+' of 8 minimums met the target. The result changed '+changes+(changes===1?' time.':' times.')
+  $('numbers').replaceChildren()
+  $('time').textContent=c.reason||''
+  if(t!==undefined){
+    $('time').textContent=c.time+' UTC · Oldest price '+c.age+'s · Mint slot '+c.slot
+    const dl=document.createElement('dl')
+    for(const [label,value] of [['Target USDC',t],['Quote USDC',q],['Minimum USDC',m],['Minimum − target',m-t]]){
+      const dt=document.createElement('dt'),dd=document.createElement('dd'),div=document.createElement('div')
+      dt.textContent=label;dd.textContent=amount(value);div.append(dt,dd);dl.append(div)
+    }
+    $('numbers').append(dl)
+    $('story').textContent+=' The quote '+(q>=t?'cleared the target by ':'fell short by ')+amount(q>=t?q-t:t-q)+' USDC. The allowance reduced the quoted output by '+amount(q-m)+' USDC.'
+  }
+  $('raw').href='0'+(scan+1)+'.json'
+}
+$('tuning').hidden=$('inspect').hidden=false
+$('limit').oninput=render
+document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{$('limit').value=b.dataset.bp;render()})
+render()
+</script></html>

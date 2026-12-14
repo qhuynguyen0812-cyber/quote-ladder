@@ -6,6 +6,23 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Eight scans of the same seven sizes
+
+[Explore all 56 quotes offline or in the browser](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html). At a **100 bp** shortfall limit, all 56 expected amounts met their targets. Only 48 quoted minimums did. A treasury relying on the expected amount would have missed eight shortfalls.
+
+| WSOL sold in each hypothetical order | Minimum met target | Changes between adjacent scans | Tightest margin in USDC |
+|---|---:|---:|---:|
+| 750 | 8 of 8 | 0 | +14.651778 |
+| 1,000 | 7 of 8 | 1 | −24.693389 |
+| 1,250 | 5 of 8 | 3 | −85.789266 |
+| 1,500 | 4 of 8 | 5 | −168.869345 |
+
+Select **1,000 WSOL** in [scan 01](demo/stability/01.json). Its minimum fell 24.693389 USDC short. The same size cleared the next target by 120.611599 USDC. Try 104 bp, then 105 bp. Only the target moves. At 105 bp, every 1,000 WSOL minimum meets it.
+
+The [recorded plan](demo/stability/plan.json) fixed the sizes, 50 bp Raydium allowance and 150-second interval before collection. Requests started at 06:05:26 UTC on 14 Dec 2026 and the last quote arrived at 06:23:00 UTC. The older of the two [CoinGecko](https://www.coingecko.com/en/api) prices was 8 to 36 seconds old at each quote. All eight scans returned every size. Gaps break adjacent comparisons and prevent a size from qualifying across all eight. This short window cannot establish future reliability or actual fills.
+
+Run `python stability.py` to rebuild the view entirely from the archived scans, then `python -m unittest discover` to check it. For a new capture, a provider rate limit can leave a row unavailable. Keep that observation separate from the fixed study.
+
 ## Could both scans cover a 56,500 USDC payment?
 
 [Check the same bill at 109 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=109&scan=2#payout). Selling 1,000 WSOL met the price limit in both recordings. The second minimum was **56,494.153488 USDC**, leaving **5.846512 USDC** uncovered before costs. The 10,000 WSOL sample cleared the bill but needed 970 bp. None of the five sampled sizes passed both tests.

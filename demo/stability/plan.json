@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "head": "b1eff55adc247ba20182e3d2d6b103a4bf7817f5",
+  "sizes": [
+    1,
+    100,
+    500,
+    750,
+    1000,
+    1250,
+    1500
+  ],
+  "order": "WSOL to USDC",
+  "venue": "Raydium",
+  "allowance_bp": 50,
+  "reference": "CoinGecko WSOL USD divided by USDC USD",
+  "rounds": 8,
+  "interval": 150,
+  "as_of": "2026-12-14T13:05:25+07:00",
+  "start": 1797228326,
+  "rule": "At 100 bp, compare each independent minimum and expected quote to 99% of the reference rounded up to a whole USDC base unit. Report all gaps. Require all eight observations before calling a size consistent. No fills or transactions."
+}
