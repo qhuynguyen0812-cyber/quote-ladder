@@ -6,6 +6,24 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Did the same choice work the next day?
+
+[Check two days side by side](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html). At 100 bp, the largest size that met all eight price targets on 14 Dec was **750 WSOL**. Looking only at the final scan gave **1,500 WSOL**. We fixed these two rules before a second run on 15 Dec. Both use the largest qualifying sample under their rule. Each new quote has a new reference.
+
+| Frozen choice | Price target met | 57,570 USDC covered | Both |
+| --- | ---: | ---: | ---: |
+| 750 WSOL | 5 of 5 | 0 of 5 | 0 of 5 |
+| 1,500 WSOL | 0 of 5 | 5 of 5 | 0 of 5 |
+
+**The price limit alone missed the payment risk.** Among all seven sizes, just one of 35 validated quotes met both tests. Inspect [1,250 WSOL, scan 07](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html#size-1250). The [minimum](demo/repeat/07.json) was 68,854.278935 USDC against a target of 68,837.010772, a margin of 17.268163. This example was identified after capture. Neither frozen rule selected it.
+
+**Why only five scans?** All 56 Raydium quotes came back. In [03](demo/repeat/03.json), [05](demo/repeat/05.json) and [06](demo/repeat/06.json) the WSOL price timestamp is one second ahead of the recorded price response. The original check rejects future timestamps. Those 21 quotes stay visible as gaps in both tests. Their outcomes do not enter the table above. We cannot tell which clock was off.
+
+The [local plan](demo/repeat/plan.json) was written before collection, without an independent timestamp. The second run started at 10:28:37 UTC on 15 Dec 2026 with eight scans 150 seconds apart and a 50 bp Raydium allowance. These two short windows sample different times and the choices differ in size. They cannot establish a future success rate. No trade was placed. Network and account costs are excluded.
+
+Run `python repeat.py` to rebuild the comparison offline. Run `python -m unittest test_repeat` to compare fractional arithmetic with an independent decimal calculation, test one-unit boundaries and verify that stale, malformed or missing observations cannot pass.
+
+
 ## Would the same order still qualify at the next scan?
 
 [Replay seven decisions at 100 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html?bp=100#recheck). In each of scans 01–07, take the largest sampled size whose Raydium minimum met that scan’s price target. Keep the size fixed and check it against the next minimum and the next [CoinGecko](https://www.coingecko.com/en/api) reference.

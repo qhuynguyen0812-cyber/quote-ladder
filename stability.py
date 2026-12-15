@@ -60,8 +60,8 @@ def observation(bundle, size, sample):
                 time=utc(row["at"]), age=row["age"], slot=ladder.valid_slot(bundle))
 
 
-def check_round(bundle, number):
-    due = START + (number - 1) * INTERVAL
+def check_round(bundle, number, *, start=START):
+    due = start + (number - 1) * INTERVAL
     if bundle.get("version") != 1 or type(bundle.get("quotes")) is not list:
         raise ValueError("Malformed scan")
     chain, mints = bundle["chain"], bundle["mints"]

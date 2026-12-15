@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "head": "d88bd11484215a4f9092e1e7f00e041c8416c3eb",
+  "sizes": [
+    1,
+    100,
+    500,
+    750,
+    1000,
+    1250,
+    1500
+  ],
+  "order": "WSOL to USDC",
+  "venue": "Raydium",
+  "allowance_bp": 50,
+  "reference": "CoinGecko WSOL USD divided by USDC USD",
+  "rounds": 8,
+  "interval": 150,
+  "as_of": "2026-12-15T17:28:33+07:00",
+  "start": 1797330517,
+  "rule": "At 100 bp, choose the largest size whose quoted minimum met its own target in all eight original scans. Freeze that size. Recheck it against new targets for eight later scans. Include all seven sizes, every gap and no replacements. Compare to choosing the largest size meeting the limit in just the last original scan. Report both the fixed bill of 57570 USDC and price tests separately. No transactions."
+}

@@ -303,6 +303,8 @@ def build(bundle, dest, comparison=None):
     template=(HERE/"template.html").read_text(encoding="utf-8")
     template=template.replace("__PAYOUT_JS__", (HERE/"payout.js").read_text(encoding="utf-8"))
     link = '<p><a id="window-grid" href="stability/index.html">Check eight WSOL scans</a> · <a id="window-cash" href="stability/index.html#bill-panel">Test a separate example bill</a><br><span class="sub" id="window-note">The eight scans use a separate recording. Your bill stays here.</span></p>'
+    if (dest/"repeat/index.html").is_file():
+        link += '<p><a href="repeat/index.html">Did yesterday’s size hold up?</a> Compare two days at a fixed 100 bp.</p>'
     template = template.replace("__WINDOW__", link if (dest/"stability/index.html").is_file() else "")
     (dest/"index.html").write_text(template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c")),encoding="utf-8",newline="\n")
     return data["rows"]

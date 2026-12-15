@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Two dates, one price limit · Quote Ladder</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f7f2;color:#172a27;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;max-width:1080px;padding:0 clamp(14px,4vw,40px);margin:auto}
+header,footer,.source{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap}
+header,footer{padding:18px 0;border-bottom:1px solid #b9cbc1}
+header{margin-bottom:32px}footer{border-top:1px solid #b9cbc1;margin:28px 0}
+a{color:#194fb5;text-underline-offset:3px;font-weight:600}
+a:focus-visible,summary:focus-visible{outline:3px solid #ac4900;outline-offset:3px}
+.tag,header span{font-size:13px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#415d50}
+h1,h2{letter-spacing:-.04em;line-height:1.13;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:26px}h2 span{color:#4f675f;font-size:18px;letter-spacing:0}
+p{max-width:80ch;margin:8px 0;color:#304d43;text-wrap:pretty}
+section{margin:32px 0;scroll-margin-top:14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 12px}
+article{min-width:0;border:1px solid #b9cbc1;border-radius:14px;padding:clamp(13px,2vw,22px);background:white}
+article h2{margin-top:10px;font-size:32px}
+article strong{font-weight:700;color:#172a27;font-size:23px}
+.marks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}
+i{border-radius:4px;font:bold 19px/34px "Segoe UI",sans-serif;text-align:center}
+.ok{background:#c7eddf;color:#00523f}.miss{background:#ffdfca;color:#89330a}.gap{background:#ecece9}
+.source,caption,small,footer{color:#465c54;font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:right;background:white}
+th,td{padding:10px 12px;border-bottom:1px solid #d5dfd8}
+th:first-child,caption{text-align:left}
+caption{padding:0 0 10px}thead{font-size:14px;background:#e7efea}
+.picked{background:#e5f7ee}.negative{color:#972f02;font-weight:650}.positive{color:#086348}
+small{display:block;font-weight:400}
+.trace:target{border-top:4px solid #006b4a;padding-top:14px}
+details{padding:14px 0;border-block:1px solid #b9cbc1;margin:26px 0}
+summary{cursor:pointer;font-weight:bold}
+[hidden]{display:none!important}
+@media(max-width:820px){
+ .cards{grid-template-columns:1fr}
+ table,tbody,tr,th,td{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ caption{display:block}
+ tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:10px;background:#f6f7f2}
+ tr{border:1px solid #cdd7ce;border-radius:8px;padding:10px;background:white}
+ th,td{padding:4px 0;border:0}
+ td{display:flex;align-items:baseline;gap:6px;justify-content:space-between}
+ td[data-label]:before{content:attr(data-label);font-size:13px;color:#425852;font-weight:400;text-align:left}
+}
+@media print{
+ header,footer,.source a{display:none}
+ body{padding:0;font-size:10pt;background:white}
+ .cards{grid-template-columns:1fr 1fr}
+ .trace{break-before:page}
+ tr,article{break-inside:avoid}
+}
+</style>
+<header><a href="../index.html">← Quote Ladder</a><span>Solana · 14–15 Dec 2026 UTC</span></header>
+<main>
+<h1>Did yesterday’s order size hold up?</h1>
+<p>Two ways to choose a size gave different answers. We chose the largest qualifying size under each rule using 14 Dec data. We locked those choices before collecting eight new Raydium quotes per size on 15 Dec.</p>
+<p>Each minimum must reach 99% of that scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> reference. A separate test asks whether it also covers a fixed 57,570 USDC bill.</p>
+<div class="cards"><article><div class="tag">Met all eight targets on 14 Dec</div>
+<h2>750 WSOL</h2><p><strong>5 met · 0 missed</strong> · 3 gaps</p>
+<div class="marks" aria-hidden="true"><i class="ok">✓</i><i class="ok">✓</i><i class="gap">?</i><i class="ok">✓</i><i class="gap">?</i><i class="gap">?</i><i class="ok">✓</i><i class="ok">✓</i></div>
+<p>5 valid scans · Bill covered in 0 · Both in 0</p>
+<a href="#size-750">Inspect 750 WSOL ↓</a></article><article><div class="tag">Met the last target on 14 Dec</div>
+<h2>1,500 WSOL</h2><p><strong>0 met · 5 missed</strong> · 3 gaps</p>
+<div class="marks" aria-hidden="true"><i class="miss">×</i><i class="miss">×</i><i class="gap">?</i><i class="miss">×</i><i class="gap">?</i><i class="gap">?</i><i class="miss">×</i><i class="miss">×</i></div>
+<p>5 valid scans · Bill covered in 5 · Both in 0</p>
+<a href="#size-1500">Inspect 1,500 WSOL ↓</a></article></div>
+<div class="source"><span>15 Dec price tests · ✓ met · × missed · ? unavailable</span><a href="plan.json">View the second run’s plan</a></div>
+<p>A gap means the data failed a check. We count neither a pass nor a miss for that scan. Both tests use the same validated observations. Cards use valid scans. The table keeps all eight scheduled scans in view.</p>
+<section id="compare">
+<h2>All seven sizes</h2>
+<p id="discovery">1 of 35 valid quotes met both tests. <a href="#size-1250">See 1,250 WSOL in scan 07</a>. The minimum cleared the price target by 17.268163 USDC. This is a retrospective observation.</p>
+<table><caption>Each count is out of eight scheduled checks. Choose a size to see the margins. Highlighted rows are the original choices.</caption>
+<thead><tr><th scope="col">Size</th><th scope="col">14 Dec price</th><th scope="col">15 Dec price</th><th scope="col">15 Dec bill</th><th scope="col">15 Dec both</th><th scope="col">15 Dec gaps</th></tr></thead>
+<tbody><tr class=""><th scope="row"><a href="#size-1">1 WSOL</a></th><td data-label="14 Dec price">8/8</td><td data-label="15 Dec price">5/8</td><td data-label="15 Dec bill">0/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr><tr class=""><th scope="row"><a href="#size-100">100 WSOL</a></th><td data-label="14 Dec price">8/8</td><td data-label="15 Dec price">5/8</td><td data-label="15 Dec bill">0/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr><tr class=""><th scope="row"><a href="#size-500">500 WSOL</a></th><td data-label="14 Dec price">8/8</td><td data-label="15 Dec price">5/8</td><td data-label="15 Dec bill">0/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr><tr class="picked"><th scope="row"><a href="#size-750">750 WSOL</a></th><td data-label="14 Dec price">8/8</td><td data-label="15 Dec price">5/8</td><td data-label="15 Dec bill">0/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr><tr class=""><th scope="row"><a href="#size-1000">1,000 WSOL</a></th><td data-label="14 Dec price">7/8</td><td data-label="15 Dec price">4/8</td><td data-label="15 Dec bill">0/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr><tr class=""><th scope="row"><a href="#size-1250">1,250 WSOL</a></th><td data-label="14 Dec price">5/8</td><td data-label="15 Dec price">1/8</td><td data-label="15 Dec bill">5/8</td><td data-label="15 Dec both">1/8</td><td data-label="15 Dec gaps">3</td></tr><tr class="picked"><th scope="row"><a href="#size-1500">1,500 WSOL</a></th><td data-label="14 Dec price">4/8</td><td data-label="15 Dec price">0/8</td><td data-label="15 Dec bill">5/8</td><td data-label="15 Dec both">0/8</td><td data-label="15 Dec gaps">3</td></tr></tbody></table>
+</section>
+<div id="traces"><section class="trace" id="size-1">
+<h2>1 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:41 UTC · age 7s</small></th><td class="" data-label="Minimum">55.233355</td><td class="" data-label="Price target">54.992447</td><td class="positive" data-label="Price margin">+0.240908</td><td class="negative" data-label="Bill margin">−57,514.766645</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:10 UTC · age 24s</small></th><td class="" data-label="Minimum">55.230202</td><td class="" data-label="Price target">54.972302</td><td class="positive" data-label="Price margin">+0.257900</td><td class="negative" data-label="Bill margin">−57,514.769798</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">55.259984</td><td class="" data-label="Price target">55.049039</td><td class="positive" data-label="Price margin">+0.210945</td><td class="negative" data-label="Bill margin">−57,514.740016</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:40 UTC · age 13s</small></th><td class="" data-label="Minimum">55.356814</td><td class="" data-label="Price target">55.069609</td><td class="positive" data-label="Price margin">+0.287205</td><td class="negative" data-label="Bill margin">−57,514.643186</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:10 UTC · age 22s</small></th><td class="" data-label="Minimum">55.340908</td><td class="" data-label="Price target">55.105349</td><td class="positive" data-label="Price margin">+0.235559</td><td class="negative" data-label="Bill margin">−57,514.659092</td></tr></tbody></table></section><section class="trace" id="size-100">
+<h2>100 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:41 UTC · age 7s</small></th><td class="" data-label="Minimum">5,521.113239</td><td class="" data-label="Price target">5,499.244653</td><td class="positive" data-label="Price margin">+21.868586</td><td class="negative" data-label="Bill margin">−52,048.886761</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:10 UTC · age 24s</small></th><td class="" data-label="Minimum">5,520.935736</td><td class="" data-label="Price target">5,497.230138</td><td class="positive" data-label="Price margin">+23.705598</td><td class="negative" data-label="Bill margin">−52,049.064264</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">5,523.178439</td><td class="" data-label="Price target">5,504.903885</td><td class="positive" data-label="Price margin">+18.274554</td><td class="negative" data-label="Bill margin">−52,046.821561</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:40 UTC · age 13s</small></th><td class="" data-label="Minimum">5,532.532139</td><td class="" data-label="Price target">5,506.960862</td><td class="positive" data-label="Price margin">+25.571277</td><td class="negative" data-label="Bill margin">−52,037.467861</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:10 UTC · age 22s</small></th><td class="" data-label="Minimum">5,531.979524</td><td class="" data-label="Price target">5,510.534859</td><td class="positive" data-label="Price margin">+21.444665</td><td class="negative" data-label="Bill margin">−52,038.020476</td></tr></tbody></table></section><section class="trace" id="size-500">
+<h2>500 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:41 UTC · age 7s</small></th><td class="" data-label="Minimum">27,563.797680</td><td class="" data-label="Price target">27,496.223264</td><td class="positive" data-label="Price margin">+67.574416</td><td class="negative" data-label="Bill margin">−30,006.202320</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:10 UTC · age 24s</small></th><td class="" data-label="Minimum">27,562.913664</td><td class="" data-label="Price target">27,486.150690</td><td class="positive" data-label="Price margin">+76.762974</td><td class="negative" data-label="Bill margin">−30,007.086336</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">27,574.060964</td><td class="" data-label="Price target">27,524.519423</td><td class="positive" data-label="Price margin">+49.541541</td><td class="negative" data-label="Bill margin">−29,995.939036</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:40 UTC · age 13s</small></th><td class="" data-label="Minimum">27,620.281597</td><td class="" data-label="Price target">27,534.804309</td><td class="positive" data-label="Price margin">+85.477288</td><td class="negative" data-label="Bill margin">−29,949.718403</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:10 UTC · age 22s</small></th><td class="" data-label="Minimum">27,617.549033</td><td class="" data-label="Price target">27,552.674295</td><td class="positive" data-label="Price margin">+64.874738</td><td class="negative" data-label="Bill margin">−29,952.450967</td></tr></tbody></table></section><section class="trace" id="size-750">
+<h2>750 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:42 UTC · age 8s</small></th><td class="" data-label="Minimum">41,306.513752</td><td class="" data-label="Price target">41,244.334896</td><td class="positive" data-label="Price margin">+62.178856</td><td class="negative" data-label="Bill margin">−16,263.486248</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:11 UTC · age 25s</small></th><td class="" data-label="Minimum">41,305.190540</td><td class="" data-label="Price target">41,229.226035</td><td class="positive" data-label="Price margin">+75.964505</td><td class="negative" data-label="Bill margin">−16,264.809460</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">41,321.878506</td><td class="" data-label="Price target">41,286.779134</td><td class="positive" data-label="Price margin">+35.099372</td><td class="negative" data-label="Bill margin">−16,248.121494</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:40 UTC · age 13s</small></th><td class="" data-label="Minimum">41,391.088656</td><td class="" data-label="Price target">41,302.206463</td><td class="positive" data-label="Price margin">+88.882193</td><td class="negative" data-label="Bill margin">−16,178.911344</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:10 UTC · age 22s</small></th><td class="" data-label="Minimum">41,386.997636</td><td class="" data-label="Price target">41,329.011442</td><td class="positive" data-label="Price margin">+57.986194</td><td class="negative" data-label="Bill margin">−16,183.002364</td></tr></tbody></table></section><section class="trace" id="size-1000">
+<h2>1,000 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:42 UTC · age 8s</small></th><td class="" data-label="Minimum">55,023.023894</td><td class="" data-label="Price target">54,992.446527</td><td class="positive" data-label="Price margin">+30.577367</td><td class="negative" data-label="Bill margin">−2,546.976106</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:11 UTC · age 25s</small></th><td class="" data-label="Minimum">55,021.253125</td><td class="" data-label="Price target">54,972.301380</td><td class="positive" data-label="Price margin">+48.951745</td><td class="negative" data-label="Bill margin">−2,548.746875</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">55,043.571125</td><td class="" data-label="Price target">55,049.038846</td><td class="negative" data-label="Price margin">−5.467721</td><td class="negative" data-label="Bill margin">−2,526.428875</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:41 UTC · age 14s</small></th><td class="" data-label="Minimum">55,135.769402</td><td class="" data-label="Price target">55,069.608617</td><td class="positive" data-label="Price margin">+66.160785</td><td class="negative" data-label="Bill margin">−2,434.230598</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:10 UTC · age 22s</small></th><td class="" data-label="Minimum">55,130.331082</td><td class="" data-label="Price target">55,105.348589</td><td class="positive" data-label="Price margin">+24.982493</td><td class="negative" data-label="Bill margin">−2,439.668918</td></tr></tbody></table></section><section class="trace" id="size-1250">
+<h2>1,250 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:42 UTC · age 8s</small></th><td class="" data-label="Minimum">68,712.968987</td><td class="" data-label="Price target">68,740.558159</td><td class="negative" data-label="Price margin">−27.589172</td><td class="positive" data-label="Bill margin">+11,142.968987</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:11 UTC · age 25s</small></th><td class="" data-label="Minimum">68,710.746293</td><td class="" data-label="Price target">68,715.376725</td><td class="negative" data-label="Price margin">−4.630432</td><td class="positive" data-label="Bill margin">+11,140.746293</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:11 UTC · age 11s</small></th><td class="" data-label="Minimum">68,738.747234</td><td class="" data-label="Price target">68,811.298557</td><td class="negative" data-label="Price margin">−72.551323</td><td class="positive" data-label="Bill margin">+11,168.747234</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:41 UTC · age 14s</small></th><td class="" data-label="Minimum">68,854.278935</td><td class="" data-label="Price target">68,837.010772</td><td class="positive" data-label="Price margin">+17.268163</td><td class="positive" data-label="Bill margin">+11,284.278935</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:11 UTC · age 23s</small></th><td class="" data-label="Minimum">68,847.470152</td><td class="" data-label="Price target">68,881.685737</td><td class="negative" data-label="Price margin">−34.215585</td><td class="positive" data-label="Bill margin">+11,277.470152</td></tr></tbody></table></section><section class="trace" id="size-1500">
+<h2>1,500 WSOL <span>· 15 Dec 2026</span></h2>
+<table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
+<th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
+<tbody><tr><th scope="row"><a href="01.json">Scan 01</a><small>10:28:42 UTC · age 8s</small></th><td class="" data-label="Minimum">82,375.708169</td><td class="" data-label="Price target">82,488.669791</td><td class="negative" data-label="Price margin">−112.961622</td><td class="positive" data-label="Bill margin">+24,805.708169</td></tr><tr><th scope="row"><a href="02.json">Scan 02</a><small>10:31:11 UTC · age 25s</small></th><td class="" data-label="Minimum">82,373.018529</td><td class="" data-label="Price target">82,458.452069</td><td class="negative" data-label="Price margin">−85.433540</td><td class="positive" data-label="Bill margin">+24,803.018529</td></tr><tr><th scope="row"><a href="03.json">Scan 03</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="04.json">Scan 04</a><small>10:36:12 UTC · age 12s</small></th><td class="" data-label="Minimum">82,406.891122</td><td class="" data-label="Price target">82,573.558268</td><td class="negative" data-label="Price margin">−166.667146</td><td class="positive" data-label="Bill margin">+24,836.891122</td></tr><tr><th scope="row"><a href="05.json">Scan 05</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="06.json">Scan 06</a></th><td colspan="4">Gap · price timestamp later than receipt (WSOL +1s)</td></tr><tr><th scope="row"><a href="07.json">Scan 07</a><small>10:43:41 UTC · age 14s</small></th><td class="" data-label="Minimum">82,546.242521</td><td class="" data-label="Price target">82,604.412926</td><td class="negative" data-label="Price margin">−58.170405</td><td class="positive" data-label="Bill margin">+24,976.242521</td></tr><tr><th scope="row"><a href="08.json">Scan 08</a><small>10:46:11 UTC · age 23s</small></th><td class="" data-label="Minimum">82,538.050394</td><td class="" data-label="Price target">82,658.022884</td><td class="negative" data-label="Price margin">−119.972490</td><td class="positive" data-label="Bill margin">+24,968.050394</td></tr></tbody></table></section></div>
+<div class="source"><a href="#compare">↑ Compare sizes</a><a href="../stability/index.html?bp=100">Reproduce the 14 Dec choices</a></div>
+<details><summary>How to check the numbers</summary>
+<p>In the source JSON, divide the wrapped SOL price in USD by the USDC price in USD. Multiply by the WSOL size and by 0.99. Round up to six decimal places to get the price target. We calculate with exact fractions before rounding.</p>
+<p>Find the matching size in quotes. Divide Raydium’s otherAmountThreshold by one million for the minimum USDC. Subtract the price target for the price margin and 57,570 for the bill margin. Zero passes. Age is the older reference price’s age at quote receipt.</p>
+<p>A +1s gap means a price update is stamped one second after the recorded receipt of the price response. The capture cannot establish clock alignment. We keep that scan in the archive and exclude it from both tests. Check prices.received against last_updated_at in the source.</p>
+<p>Scans began 150 seconds apart within each short window. The later window uses the same seven sizes and 50 bp venue allowance at a different time of day. Unavailable quotes count as gaps and earn no pass. A missed payment and a missed price limit can occur independently.</p>
+<p>These are separate hypothetical orders. The sizes differ in exposure. Two short windows cannot establish which rule is better in general. The stored plan records the local preparation time and has no external timestamp.</p>
+</details>
+<p>Quoted minimums only apply if execution succeeds. Network and account costs are excluded. No orders were submitted.</p>
+</main>
+<footer><span>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Quotes by <a href="https://raydium.io/">Raydium</a></span><a href="https://github.com/qhuynguyen0812-cyber/quote-ladder/blob/main/repeat.py">Offline replay code</a></footer>
+<script>
+const traces = [...document.querySelectorAll('.trace')];
+function selectTrace() {
+  const match = traces.find(section => '#' + section.id === location.hash);
+  for (const section of traces) section.hidden = section !== (match || traces.find(item => item.id === 'size-750'));
+  if (match) {
+    const title = match.querySelector('h2');
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    match.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', selectTrace);
+selectTrace();
+</script>
+</html>

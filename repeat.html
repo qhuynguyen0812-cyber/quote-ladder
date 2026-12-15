@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Two dates, one price limit · Quote Ladder</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f7f2;color:#172a27;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;max-width:1080px;padding:0 clamp(14px,4vw,40px);margin:auto}
+header,footer,.source{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap}
+header,footer{padding:18px 0;border-bottom:1px solid #b9cbc1}
+header{margin-bottom:32px}footer{border-top:1px solid #b9cbc1;margin:28px 0}
+a{color:#194fb5;text-underline-offset:3px;font-weight:600}
+a:focus-visible,summary:focus-visible{outline:3px solid #ac4900;outline-offset:3px}
+.tag,header span{font-size:13px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#415d50}
+h1,h2{letter-spacing:-.04em;line-height:1.13;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:26px}h2 span{color:#4f675f;font-size:18px;letter-spacing:0}
+p{max-width:80ch;margin:8px 0;color:#304d43;text-wrap:pretty}
+section{margin:32px 0;scroll-margin-top:14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 12px}
+article{min-width:0;border:1px solid #b9cbc1;border-radius:14px;padding:clamp(13px,2vw,22px);background:white}
+article h2{margin-top:10px;font-size:32px}
+article strong{font-weight:700;color:#172a27;font-size:23px}
+.marks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}
+i{border-radius:4px;font:bold 19px/34px "Segoe UI",sans-serif;text-align:center}
+.ok{background:#c7eddf;color:#00523f}.miss{background:#ffdfca;color:#89330a}.gap{background:#ecece9}
+.source,caption,small,footer{color:#465c54;font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:right;background:white}
+th,td{padding:10px 12px;border-bottom:1px solid #d5dfd8}
+th:first-child,caption{text-align:left}
+caption{padding:0 0 10px}thead{font-size:14px;background:#e7efea}
+.picked{background:#e5f7ee}.negative{color:#972f02;font-weight:650}.positive{color:#086348}
+small{display:block;font-weight:400}
+.trace:target{border-top:4px solid #006b4a;padding-top:14px}
+details{padding:14px 0;border-block:1px solid #b9cbc1;margin:26px 0}
+summary{cursor:pointer;font-weight:bold}
+[hidden]{display:none!important}
+@media(max-width:820px){
+ .cards{grid-template-columns:1fr}
+ table,tbody,tr,th,td{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ caption{display:block}
+ tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:10px;background:#f6f7f2}
+ tr{border:1px solid #cdd7ce;border-radius:8px;padding:10px;background:white}
+ th,td{padding:4px 0;border:0}
+ td{display:flex;align-items:baseline;gap:6px;justify-content:space-between}
+ td[data-label]:before{content:attr(data-label);font-size:13px;color:#425852;font-weight:400;text-align:left}
+}
+@media print{
+ header,footer,.source a{display:none}
+ body{padding:0;font-size:10pt;background:white}
+ .cards{grid-template-columns:1fr 1fr}
+ .trace{break-before:page}
+ tr,article{break-inside:avoid}
+}
+</style>
+<header><a href="../index.html">← Quote Ladder</a><span>Solana · 14–15 Dec 2026 UTC</span></header>
+<main>
+<h1>Did yesterday’s order size hold up?</h1>
+<p>Two ways to choose a size gave different answers. We chose the largest qualifying size under each rule using 14 Dec data. We locked those choices before collecting eight new Raydium quotes per size on 15 Dec.</p>
+<p>Each minimum must reach 99% of that scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> reference. A separate test asks whether it also covers a fixed 57,570 USDC bill.</p>
+<div class="cards">__CARDS__</div>
+<div class="source"><span>15 Dec price tests · ✓ met · × missed · ? unavailable</span><a href="plan.json">View the second run’s plan</a></div>
+<p>A gap means the data failed a check. We count neither a pass nor a miss for that scan. Both tests use the same validated observations. Cards use valid scans. The table keeps all eight scheduled scans in view.</p>
+<section id="compare">
+<h2>All seven sizes</h2>
+<p id="discovery">__FINDING__</p>
+<table><caption>Each count is out of eight scheduled checks. Choose a size to see the margins. Highlighted rows are the original choices.</caption>
+<thead><tr><th scope="col">Size</th><th scope="col">14 Dec price</th><th scope="col">15 Dec price</th><th scope="col">15 Dec bill</th><th scope="col">15 Dec both</th><th scope="col">15 Dec gaps</th></tr></thead>
+<tbody>__GRID__</tbody></table>
+</section>
+<div id="traces">__TRACES__</div>
+<div class="source"><a href="#compare">↑ Compare sizes</a><a href="../stability/index.html?bp=100">Reproduce the 14 Dec choices</a></div>
+<details><summary>How to check the numbers</summary>
+<p>In the source JSON, divide the wrapped SOL price in USD by the USDC price in USD. Multiply by the WSOL size and by 0.99. Round up to six decimal places to get the price target. We calculate with exact fractions before rounding.</p>
+<p>Find the matching size in quotes. Divide Raydium’s otherAmountThreshold by one million for the minimum USDC. Subtract the price target for the price margin and 57,570 for the bill margin. Zero passes. Age is the older reference price’s age at quote receipt.</p>
+<p>A +1s gap means a price update is stamped one second after the recorded receipt of the price response. The capture cannot establish clock alignment. We keep that scan in the archive and exclude it from both tests. Check prices.received against last_updated_at in the source.</p>
+<p>Scans began 150 seconds apart within each short window. The later window uses the same seven sizes and 50 bp venue allowance at a different time of day. Unavailable quotes count as gaps and earn no pass. A missed payment and a missed price limit can occur independently.</p>
+<p>These are separate hypothetical orders. The sizes differ in exposure. Two short windows cannot establish which rule is better in general. The stored plan records the local preparation time and has no external timestamp.</p>
+</details>
+<p>Quoted minimums only apply if execution succeeds. Network and account costs are excluded. No orders were submitted.</p>
+</main>
+<footer><span>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Quotes by <a href="https://raydium.io/">Raydium</a></span><a href="https://github.com/qhuynguyen0812-cyber/quote-ladder/blob/main/repeat.py">Offline replay code</a></footer>
+<script>
+const traces = [...document.querySelectorAll('.trace')];
+function selectTrace() {
+  const match = traces.find(section => '#' + section.id === location.hash);
+  for (const section of traces) section.hidden = section !== (match || traces.find(item => item.id === 'size-750'));
+  if (match) {
+    const title = match.querySelector('h2');
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    match.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', selectTrace);
+selectTrace();
+</script>
+</html>
