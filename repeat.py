@@ -119,10 +119,10 @@ def trace(cells, size):
         values = numbers(c)
         link = f'<a href="{url.name}">Scan {i:02d}</a>' if url.exists() else f"Scan {i:02d}"
         if values is None:
-            lines.append(f'<tr id="size-{size}-scan-{i:02d}" data-selected="{size:,} WSOL · 15 Dec"><th scope="row">{link}</th><td colspan="4">{gap_label(c, url)}</td></tr>')
+            lines.append(f'<tr id="size-{size}-scan-{i:02d}"><th scope="row">{link}<small class="context">{size:,} WSOL · 15 Dec</small></th><td colspan="4">{gap_label(c, url)}</td></tr>')
             continue
         stamp = escape(c["time"])
-        row = f'<tr id="size-{size}-scan-{i:02d}" data-selected="{size:,} WSOL · 15 Dec · USDC"><th scope="row">{link}<small>{stamp} UTC · age {c["age"]}s</small></th>'
+        row = f'<tr id="size-{size}-scan-{i:02d}"><th scope="row">{link}<small class="context">{size:,} WSOL · 15 Dec · USDC</small><small>{stamp} UTC · age {c["age"]}s</small></th>'
         for k, (name, value) in enumerate(zip(("Minimum", "Price target", "Price margin", "Bill margin"), values)):
             flag = "" if k < 2 else ("negative" if value < 0 else "positive")
             sign = "+" if k >= 2 and value > 0 else ""
