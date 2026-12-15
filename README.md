@@ -6,6 +6,21 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## What if only the venue quote updates?
+
+[Try a one-scan delay](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/switches.html). A treasury can refresh the minimum it would receive but still compare it with an old price. In the 15 Dec recording, **1,250 WSOL went from a pass in scan 07 to a miss in scan 08**. Holding the earlier CoinGecko target would conceal the change.
+
+| Margin above the higher of the price target and the 57,570 USDC bill | 07 target | 08 target |
+| --- | ---: | ---: |
+| [07 minimum](demo/repeat/07.json) | +17.268163 | −27.406802 |
+| [08 minimum](demo/repeat/08.json) | +10.459380 | −34.215585 |
+
+Only the diagonal uses matching inputs. The minimum fell by 6.808783 USDC while the required price target rose by 44.674965 USDC. Updating just the target would have caught the miss even with the previous minimum.
+
+Across both recordings there were 98 adjacent, same-size comparisons. We excluded 35 pairs that touched an invalid scan. In the other 63 pairs, reusing the previous target with the current minimum gave one false pass and four false misses relative to updating both. These are overlapping pairs in a retrospective stress test. The mismatch was simulated. No feed failure or execution is implied.
+
+[Download the full comparison](demo/repeat/pairs.csv) in micro-USDC. Run `python switches.py` to regenerate the CSV and interactive page offline, then `python -m unittest test_switches` to check every pair against the underlying prices and outputs. The two frozen choices below are unchanged.
+
 ## Did the same choice work the next day?
 
 [Check two days side by side](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html). At 100 bp, the largest size that met all eight price targets on 14 Dec was **750 WSOL**. Looking only at the final scan gave **1,500 WSOL**. We fixed these two rules before a second run on 15 Dec. Both use the largest qualifying sample under their rule. Each new quote has a new reference.
