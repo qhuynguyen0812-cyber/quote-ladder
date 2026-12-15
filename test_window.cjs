@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {billUnits} = require('./payout.js');
-const {windowCoverage,readWindow} = require('./window-bill.js');
+const {windowCoverage,readWindow,nextScan} = require('./window-bill.js');
 const page = fs.readFileSync(path.join(__dirname,'demo/stability/index.html'), 'utf8');
 const rows = JSON.parse(page.split('<script type="application/json" id="data">')[1].split('</script>')[0]);
 const evaluate = (text, bp) => windowCoverage(rows, billUnits(text), bp);
@@ -109,4 +109,56 @@ test('a grid link can only name a real cell, and never sets a private bill', () 
   assert.match(missing.notice,/did not sample/);
   assert.equal(missing.bp,77);
   assert.equal(missing.size,'1000');
+});
+
+test('100 bp replay reports both reversals, down to one micro-USDC', () => {
+  const pairs=nextScan(rows,100);
+  assert.deepEqual(pairs.map(p=>p.size),['750','1500','1250','1500','1500','1000','1000']);
+  const lost=pairs.filter(p=>p.state==='lost');
+  assert.deepEqual(lost.map(p=>p.i),[1,4]);
+  assert.deepEqual(lost.map(p=>{
+    const c=rows[p.size][p.i+1];
+    return BigInt(c.minimum)-BigInt(c.target);
+  }),[-30523813n,-116685363n]);
+});
+
+test('all 3,507 choices and outcomes agree with exact, independent price comparisons', () => {
+  for (let bp=0;bp<=500;bp++) {
+    const ok = c => BigInt(c.minimum)*BigInt(c.d)*10000n >= BigInt(c.n)*BigInt(10000-bp);
+    const result=nextScan(rows,bp);
+    assert.equal(result.length,7);
+    for (let i=0;i<7;i++) {
+      const size=Math.max(0,...Object.keys(rows).filter(s=>ok(rows[s][i])).map(Number));
+      const expected=size===0 ? {i,state:'none'} :
+        {i,size:String(size),state:ok(rows[size][i+1])?'held':'lost'};
+      assert.deepEqual(result[i],expected);
+    }
+  }
+});
+
+test('unavailable quotes break a pair without replacing the choice or bridging a gap', () => {
+  const data=structuredClone(rows);
+  data['1500'][2]={reason:'No quote'};
+  const replay=nextScan(data,100);
+  assert.deepEqual(replay[1],{i:1,size:'1500',state:'gap'});
+  assert.deepEqual(replay[2],{i:2,state:'gap'});
+  assert.deepEqual(replay.slice(3),nextScan(rows,100).slice(3));
+  data['1'][2]={reason:'No quote'};
+  data['1500'][2]=rows['1500'][2];
+  assert.equal(nextScan(data,100)[1].state,'lost');
+  assert.equal(nextScan(data,100)[2].state,'gap');
+  assert.ok(nextScan(rows,0).every(p=>p.state==='none'));
+  for (const bp of [NaN,0.1,-1,501,'100']) assert.throws(()=>nextScan(rows,bp),RangeError);
+});
+
+test('later quotes cannot change an earlier choice even if all future sizes fail', () => {
+  for(let i=0;i<7;i++){
+    const changed=structuredClone(rows);
+    for(const cells of Object.values(changed)) {
+      for(let j=i+1;j<8;j++) cells[j].needed=501;
+    }
+    const pair=nextScan(changed,100)[i];
+    assert.equal(pair.size,nextScan(rows,100)[i].size);
+    assert.equal(pair.state,'lost');
+  }
 });

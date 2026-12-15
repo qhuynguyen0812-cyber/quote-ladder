@@ -49,4 +49,21 @@ function readWindow(query, rows) {
             'This study did not sample that size. Opened 1,000 WSOL at the requested '+bp+' bp.' : ''};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {windowCoverage, readWindow};
+// Decide using scan i alone. Only after fixing the size may we read i+1.
+// A missing candidate blocks selection. A missing recheck never causes resizing.
+function nextScan(rows, bp) {
+  if (!Number.isInteger(bp) || bp < 0 || bp > 500) throw new RangeError('Expected 0–500 bp');
+  const sizes = Object.keys(rows).sort((a,b) => Number(b)-Number(a));
+  const available = c => c != null && c.reason === undefined;
+  return Array.from({length:7}, (_, i) => {
+    if (!sizes.length || sizes.some(s => !available(rows[s][i]))) return {i, state:'gap'};
+    const size = sizes.find(s => rows[s][i].needed <= bp);
+    if (size === undefined) return {i, state:'none'};
+    const after = rows[size][i+1];
+    if (!available(after)) return {i, size, state:'gap'};
+    const state = after.needed <= bp ? 'held' : 'lost';
+    return {i, size, state};
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {windowCoverage, readWindow, nextScan};

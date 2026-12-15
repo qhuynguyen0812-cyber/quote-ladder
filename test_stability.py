@@ -70,7 +70,7 @@ class WindowTests(TestCase):
                     continue
                 n, d = int(c["n"]), int(c["d"])
                 m, q = int(c["minimum"]), int(c["quote"])
-                for bp in range(251):
+                for bp in range(501):
                     target, state = s.classify(Fraction(n, d), q, m, bp)
                     required = n * (10000 - bp)
                     self.assertLess((target - 1) * d * 10000, required)

@@ -6,6 +6,20 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Would the same order still qualify at the next scan?
+
+[Replay seven decisions at 100 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html?bp=100#recheck). In each of scans 01–07, take the largest sampled size whose Raydium minimum met that scan’s price target. Keep the size fixed and check it against the next minimum and the next [CoinGecko](https://www.coingecko.com/en/api) reference.
+
+**Five choices still qualified. Two fell short.** Both misses were 1,500 WSOL. At that same size the 04 → 05 comparison still passed. Choose either side of any row to inspect its target, minimum and original JSON.
+
+| Scans | Size in WSOL | Limit needed before → after | Next minimum minus next target (USDC) |
+|---|---:|---:|---:|
+| 02 → 03 | 1,500 | 95 → 104 bp | −30.523813 |
+| 04 → 05 | 1,500 | 95 → 95 bp | +48.118729 |
+| 05 → 06 | 1,500 | 95 → 114 bp | −116.685363 |
+
+This is an exploratory replay of the existing eight scans, added after capture. The [original plan](demo/stability/plan.json) specified the 100 bp benchmark and sampling schedule. A missing size at selection time blocks that choice. A missing recheck stays unknown. A scan with no qualifying size makes no choice. Changing the limit reruns selection as well as the check. The pairs overlap, so these counts describe only this window and cannot estimate future odds. No orders were executed.
+
 ## Follow one price limit across two studies
 
 [Start with the 1,000 WSOL order at 104 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=104&scan=2#comparison). Open **Check eight WSOL scans** near the top. The study carries over the limit and selects the same comparison size when sampled. These are separate recordings. A JUP comparison carries over only its limit. The payment field stays private.
@@ -91,7 +105,7 @@ python ladder.py capture --out scan-new
 python ladder.py replay --input demo/evidence.json --compare-with demo/comparison-evidence.json --out scan-pair
 ```
 
-For the additional browser calculation tests, run `node --test test_payout.cjs test_window.cjs` with Node.js 20 or later. This optional suite checks the embedded script, all 501 price limits and one-unit boundaries for each usable quote. The eight-scan tests independently check all 251 price settings against each recorded minimum and one micro-USDC above it.
+For the additional browser calculation tests, run `node --test test_payout.cjs test_window.cjs` with Node.js 20 or later. This optional suite checks the embedded script, all 501 price limits and one-unit boundaries for each usable quote. The eight-scan tests independently check all 501 price settings against each recorded minimum and one micro-USDC above it.
 
 To test a proposed order size, use e.g. `python ladder.py capture --sizes WSOL=0.5,5,50 --sizes JUP=250,2500 --out scan-custom`. Each size is validated in integer token units. Up to eight distinct sizes per asset are supported.
 
