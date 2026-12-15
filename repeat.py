@@ -68,6 +68,40 @@ def totals(cells):
             sum(min(v[2:]) >= 0 for v in usable), COUNT - len(usable))
 
 
+def bounds(cells):
+    """Conservative counts, with every missing outcome free to go either way."""
+    if len(cells) != COUNT:
+        raise ValueError("Expected one cell per scheduled check")
+    price, bill, both, gaps = totals(cells)
+    return tuple((n, n + gaps) for n in (price, bill, both))
+
+
+def bound_view(rows, first, second):
+    left, right = bounds(rows[first]), bounds(rows[second])
+    parts = []
+    labels = ("Price target", "Bill covered", "Both together")
+    for name, a, b in zip(labels, left, right):
+        if a[0] > b[1] or b[0] > a[1]:
+            high, low, size = (a, b, first) if a[0] > b[1] else (b, a, second)
+            lead = high[0] - low[1]
+            verdict = f"{size:,} WSOL leads by at least {lead} " + ("scan" if lead == 1 else "scans")
+        else:
+            verdict = "No guaranteed lead"
+        values = []
+        for size, (floor, top) in ((first, a), (second, b)):
+            bars = "".join(
+                '<i class="hit"></i>' if i < floor else
+                '<i class="unknown"></i>' if i < top else '<i></i>'
+                for i in range(COUNT)
+            )
+            count = str(floor) if floor == top else f"{floor}–{top}"
+            values.append(f'<div class="case"><span>{size:,} WSOL</span>'
+                          f'<span class="blocks" aria-hidden="true">{bars}</span>'
+                          f'<strong>{count} of {COUNT}</strong></div>')
+        parts.append(f'<article><h3>{name}</h3>{"".join(values)}<p>{verdict}</p></article>')
+    return "".join(parts)
+
+
 def gap_label(c, url):
     if c.get("reason") == "Reference must be timestamped by price receipt":
         prices = original.read(url)["prices"]
@@ -85,17 +119,17 @@ def trace(cells, size):
         values = numbers(c)
         link = f'<a href="{url.name}">Scan {i:02d}</a>' if url.exists() else f"Scan {i:02d}"
         if values is None:
-            lines.append(f'<tr><th scope="row">{link}</th><td colspan="4">{gap_label(c, url)}</td></tr>')
+            lines.append(f'<tr id="size-{size}-scan-{i:02d}" data-selected="{size:,} WSOL · 15 Dec"><th scope="row">{link}</th><td colspan="4">{gap_label(c, url)}</td></tr>')
             continue
         stamp = escape(c["time"])
-        row = f'<tr><th scope="row">{link}<small>{stamp} UTC · age {c["age"]}s</small></th>'
+        row = f'<tr id="size-{size}-scan-{i:02d}" data-selected="{size:,} WSOL · 15 Dec · USDC"><th scope="row">{link}<small>{stamp} UTC · age {c["age"]}s</small></th>'
         for k, (name, value) in enumerate(zip(("Minimum", "Price target", "Price margin", "Bill margin"), values)):
             flag = "" if k < 2 else ("negative" if value < 0 else "positive")
             sign = "+" if k >= 2 and value > 0 else ""
             row += f'<td class="{flag}" data-label="{name}">{sign}{format_units(value)}</td>'
         lines.append(row + "</tr>")
     return f"""<section class="trace" id="size-{size}">
-<h2>{size:,} WSOL <span>· 15 Dec 2026</span></h2>
+<h2 id="size-{size}-title">{size:,} WSOL <span>· 15 Dec 2026</span></h2>
 <table><caption>All amounts in USDC. A negative margin misses that test. Open a scan for the source data.</caption>
 <thead><tr><th scope="col">Source</th><th scope="col">Minimum</th><th scope="col">Price target</th>
 <th scope="col">Price margin</th><th scope="col">Bill margin</th></tr></thead>
@@ -139,10 +173,11 @@ def build():
     finding = f"{len(both_ok)} of {len(valid)} valid quotes met both tests."
     if len(both_ok) == 1:
         s, i, v = both_ok[0]
-        finding += (f' <a href="#size-{s}">See {s:,} WSOL in scan {i:02d}</a>. '
+        finding += (f' <a href="#size-{s}-scan-{i:02d}">See {s:,} WSOL in scan {i:02d}</a>. '
                     f'The minimum cleared the price target by {format_units(v[2])} USDC. '
                     'This is a retrospective observation.')
     html = html.replace("__FINDING__", finding if valid else "No valid observations.")
+    html = html.replace("__BOUNDS__", bound_view(new, first, second))
     for key, chunks in [("CARDS", cards), ("GRID", rows), ("TRACES", details)]:
         html = html.replace(f"__{key}__", "".join(chunks))
     (REPEAT / "index.html").write_text(html, encoding="utf-8", newline="\n")

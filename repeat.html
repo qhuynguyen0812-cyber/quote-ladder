@@ -31,9 +31,26 @@ th:first-child,caption{text-align:left}
 caption{padding:0 0 10px}thead{font-size:14px;background:#e7efea}
 .picked{background:#e5f7ee}.negative{color:#972f02;font-weight:650}.positive{color:#086348}
 small{display:block;font-weight:400}
+.trace tr:target{background:#fff4cd;outline:3px solid #8c5c0c;outline-offset:-3px;scroll-margin-top:12px}
+.trace tr:target th::after{content:attr(data-selected);display:block;font-size:13px;color:#693f09}
 .trace:target{border-top:4px solid #006b4a;padding-top:14px}
 details{padding:14px 0;border-block:1px solid #b9cbc1;margin:26px 0}
 summary{cursor:pointer;font-weight:bold}
+#bounds{scroll-margin-top:18px}
+#bounds:target{border-top:4px solid #006b4a;padding-top:14px}
+.bounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:12px;margin:16px 0}
+.bounds article{padding:16px}
+.bounds h3{margin:0 0 12px;font-size:19px;letter-spacing:-.02em}
+.bounds p{font-size:15px;font-weight:650;margin:12px 0 0;padding-top:10px;border-top:1px solid #d5dfd8}
+.case{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:15px}
+.case+.case{margin-top:14px}
+.case strong{font-size:16px;grid-row:1;grid-column:2;text-align:right}
+.blocks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;grid-column:1/-1}
+.blocks i{height:16px;border:1px solid #879a93;border-radius:3px;background:white}
+.blocks .hit{background:#09624c;border-color:#09624c}
+.blocks .unknown{background:repeating-linear-gradient(135deg,#fff6da 0 4px,#be7829 4px 6px);border-color:#95651d}
+.bounds,.blocks{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media(forced-colors:active){.blocks .hit{border:6px solid CanvasText}.blocks .unknown{border:2px dashed CanvasText}}
 [hidden]{display:none!important}
 @media(max-width:820px){
  .cards{grid-template-columns:1fr}
@@ -61,7 +78,18 @@ summary{cursor:pointer;font-weight:bold}
 <p>Each minimum must reach 99% of that scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> reference. A separate test asks whether it also covers a fixed 57,570 USDC bill.</p>
 <div class="cards">__CARDS__</div>
 <div class="source"><span>15 Dec price tests · ✓ met · × missed · ? unavailable</span><a href="plan.json">View the second run’s plan</a></div>
-<p>A gap means the data failed a check. We count neither a pass nor a miss for that scan. Both tests use the same validated observations. Cards use valid scans. The table keeps all eight scheduled scans in view.</p>
+<p>A gap means the data failed a check. We count neither a pass nor a miss for that scan. Both tests use the same validated observations. Cards use valid scans. The table keeps all eight scheduled scans in view. <a href="#bounds">Check the effect of missing scans ↓</a></p>
+<section id="bounds" aria-labelledby="bound-title">
+<div class="tag">15 Dec · Missing data</div>
+<h2 id="bound-title">Could the gaps reverse the result?</h2>
+<p>Each bar counts eight scheduled scans for one size. Solid blocks show confirmed passes, stripes show gaps and empty blocks show confirmed misses. Blocks are grouped by outcome. The cards above show time order.</p>
+<div class="bounds">__BOUNDS__</div>
+<details><summary>How to read these ranges</summary>
+<p>Count confirmed passes for the low end. Add every gap for the high end. A lead survives only if the lower count for one size exceeds the upper count for the other. A tie is possible whenever the ranges overlap under this test.</p>
+<p>We allow each unavailable outcome to vary independently. This deliberately gives the trailing size every benefit. The ranges describe this archive only. They say nothing about future trades or the likelihood of a missing outcome. Each test stands alone.</p>
+<p>Check the evidence for <a href="#size-750">750 WSOL</a> or <a href="#size-1500">1,500 WSOL</a>. Open each source to compare the price timestamp with receipt time. The original checks still exclude every gap.</p>
+</details>
+</section>
 <section id="compare">
 <h2>All seven sizes</h2>
 <p id="discovery">__FINDING__</p>
@@ -84,13 +112,16 @@ summary{cursor:pointer;font-weight:bold}
 <script>
 const traces = [...document.querySelectorAll('.trace')];
 function selectTrace() {
-  const match = traces.find(section => '#' + section.id === location.hash);
+  const target = document.getElementById(location.hash.slice(1));
+  const match = target?.closest('.trace');
   for (const section of traces) section.hidden = section !== (match || traces.find(item => item.id === 'size-750'));
   if (match) {
-    const title = match.querySelector('h2');
+    const row = target.matches('tr') ? target : null;
+    const title = row || match.querySelector('h2');
     title.tabIndex = -1;
+    if (row) row.setAttribute('aria-describedby', match.id + '-title');
     title.focus({preventScroll:true});
-    match.scrollIntoView();
+    (row || match).scrollIntoView({block:row ? 'center' : 'start'});
   }
 }
 window.addEventListener('hashchange', selectTrace);

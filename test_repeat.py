@@ -80,3 +80,50 @@ class Repetition(unittest.TestCase):
         cases = stability.check_round(sample, 1, start=repeat.START)
         self.assertIn("reason", cases[1])
         self.assertNotIn("reason", cases[750])
+
+
+class MissingOutcomes(unittest.TestCase):
+    def test_every_completion_of_the_frozen_pair(self):
+        from itertools import product
+        rows = repeat.repeat_rows(repeat.REPEAT)
+        a, b = (repeat.bounds(rows[s]) for s in (750, 1500))
+        self.assertEqual(a, ((5, 8), (0, 3), (0, 3)))
+        self.assertEqual(b, ((0, 3), (5, 8), (0, 3)))
+        for metric, (lo, hi) in enumerate(((2, 8), (-8, -2), (-3, 3))):
+            def observed(size):
+                checks = []
+                for cell in rows[size]:
+                    if "reason" in cell:
+                        checks.append(None)
+                    else:
+                        minimum = int(cell["minimum"])
+                        price = minimum >= int(cell["target"])
+                        bill = minimum >= 57570000000
+                        checks.append((price, bill, price and bill)[metric])
+                return checks
+            x, y = observed(750), observed(1500)
+            differences = set()
+            for assignment in product((0, 1), repeat=x.count(None)+y.count(None)):
+                bits = iter(assignment)
+                def score(seq):
+                    return sum(next(bits) if item is None else item for item in seq)
+                differences.add(score(x)-score(y))
+            self.assertEqual(differences, set(range(lo, hi+1)))
+
+    def test_no_gaps_and_only_gaps(self):
+        unavailable = [{"reason": "gap"}]*8
+        self.assertEqual(repeat.bounds(unavailable), ((0, 8),)*3)
+        known = stability.collect(stability.STUDY)[750]
+        self.assertTrue(all(lo == hi for lo, hi in repeat.bounds(known)))
+        with self.assertRaises(ValueError):
+            repeat.bounds(unavailable[:7])
+
+    def test_touching_ranges_have_no_leader(self):
+        ok = dict(n='100',d='99',minimum=str(repeat.BILL),target='1',state='met')
+        fail = dict(n='100',d='99',minimum='0',target='1',state='quote')
+        gap = {"reason":"empty"}
+        grid = {750:[ok]*4+[gap]*4,1500:[fail]*4+[gap]*4}
+        html = repeat.bound_view(grid,750,1500)
+        self.assertEqual(html.count("No guaranteed lead"),3)
+        self.assertNotIn('leads by', html)
+        self.assertNotIn('class="hit"',repeat.bound_view({750:[gap]*8,1500:[gap]*8},750,1500))

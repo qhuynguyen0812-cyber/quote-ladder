@@ -15,7 +15,17 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 | 750 WSOL | 5 of 5 | 0 of 5 | 0 of 5 |
 | 1,500 WSOL | 0 of 5 | 5 of 5 | 0 of 5 |
 
-**The price limit alone missed the payment risk.** Among all seven sizes, just one of 35 validated quotes met both tests. Inspect [1,250 WSOL, scan 07](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html#size-1250). The [minimum](demo/repeat/07.json) was 68,854.278935 USDC against a target of 68,837.010772, a margin of 17.268163. This example was identified after capture. Neither frozen rule selected it.
+**The price limit alone missed the payment risk.** Among all seven sizes, just one of 35 validated quotes met both tests. Inspect [1,250 WSOL, scan 07](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html#size-1250-scan-07). The [minimum](demo/repeat/07.json) was 68,854.278935 USDC against a target of 68,837.010772, a margin of 17.268163. This example was identified after capture. Neither frozen rule selected it.
+
+**[Could the gaps reverse the result?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/repeat/index.html#bounds)** Even if all three missing price tests went against 750 WSOL and in favour of 1,500 WSOL, the smaller size would still lead 5 to 3 on price. The payment test gives the opposite result. Neither size has a guaranteed lead on the combined test.
+
+| Confirmed passes through maximum possible passes, out of eight | 750 WSOL | 1,500 WSOL |
+| --- | ---: | ---: |
+| Price | 5–8 | 0–3 |
+| Bill | 0–3 | 5–8 |
+| Both in the same scan | 0–3 | 0–3 |
+
+This retrospective stress test lets every gap go either way. It keeps the recorded outcomes fixed and never fills a gap in the source data. The ranges bound counts for these scans only. Run `python -m unittest test_repeat` to enumerate the possible assignments for each pair of ranges.
 
 **Why only five scans?** All 56 Raydium quotes came back. In [03](demo/repeat/03.json), [05](demo/repeat/05.json) and [06](demo/repeat/06.json) the WSOL price timestamp is one second ahead of the recorded price response. The original check rejects future timestamps. Those 21 quotes stay visible as gaps in both tests. Their outcomes do not enter the table above. We cannot tell which clock was off.
 
