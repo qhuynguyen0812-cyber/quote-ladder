@@ -56,9 +56,10 @@ nav button[aria-pressed=true]{background:#123e34;color:#fff;border-color:#123e34
 <main>
 <h1>Would the next quote still qualify?</h1>
 <p>Seven order sizes, sampled eight times at 150-second intervals. Compare the minimum USDC offered by Raydium with a target based on each scan’s <a href="https://www.coingecko.com/en/api">CoinGecko</a> prices. <a href="#bill-panel">Test a fixed bill across all eight scans</a>.</p>
+<p id="arrival" role="status" hidden></p>
 <section class="bar" id="tuning" hidden>
 <div class="controls"><label for="limit">Maximum shortfall · <output id="bp">100</output> bp</label>
-<input type="range" id="limit" min="0" max="250" value="100" step="1"></div>
+<input type="range" id="limit" min="0" max="500" value="100" step="1"></div>
 <nav aria-label="Shortfall presets"><button data-bp="50">50 bp</button><button data-bp="100">100 bp</button><button data-bp="105">105 bp</button><button data-bp="150">150 bp</button></nav>
 </section>
 <div class="hero" aria-live="polite"><output id="verdict">Recorded results at 100 bp</output><p id="context">Only a size with eight valid minimums can qualify across the full window.</p></div>
@@ -96,8 +97,9 @@ nav button[aria-pressed=true]{background:#123e34;color:#fff;border-color:#123e34
 </section>
 <section class="panel" id="inspect" hidden>
 <div class="bar"><h2 id="title" tabindex="-1"></h2><span id="state"></span></div>
+<small id="privacy">The link includes the WSOL size, scan and price limit. Your bill stays in this tab.</small>
 <p id="story"></p><div id="numbers"></div>
-<div class="bar"><small id="time"></small><a id="raw">Inspect scan JSON</a></div>
+<div class="bar"><small id="time"></small><a id="raw">Inspect scan JSON</a><a id="grid-link" aria-describedby="privacy">Link to this cell</a></div>
 </section>
 <section><details><summary>What counts as meeting the target?</summary>
 <p>Divide the USD price of WSOL by that of USDC, then multiply by size. Apply the selected shortfall and round up to one millionth of a USDC. Equality passes. Each scan checks mainnet mint identities, the timing of both prices (at most 300 seconds old) and the exact route amounts.</p>
@@ -153,8 +155,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {billUnits
 // The lowest cash amount and the strictest price limit can occur in different scans.
 function windowCoverage(rows, bill, bp) {
   if (typeof bill !== 'bigint' || bill <= 0n || bill >= (1n << 64n) ||
-      !Number.isInteger(bp) || bp < 0 || bp > 250) {
-    throw new RangeError('Check the USDC amount and the 0–250 bp price limit');
+      !Number.isInteger(bp) || bp < 0 || bp > 500) {
+    throw new RangeError('Check the USDC amount and the 0–500 bp price limit');
   }
   const results = Object.entries(rows).map(([size, cells]) => {
     if (cells.length !== 8 || cells.some(c => c.reason !== undefined)) {
@@ -180,7 +182,27 @@ function windowCoverage(rows, bill, bp) {
   return {results, smallest, capacity, firstLimit};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {windowCoverage};
+// Only accept complete cell references or a limit with an optional size.
+// Never serialize a payment, even when following an incoming URL.
+function readWindow(query, rows) {
+  const p = new URLSearchParams(query);
+  const keys = ['bp','size','round'];
+  if (!keys.some(k => p.has(k))) return null;
+  const bp = p.get('bp'), size = p.get('size'), round = p.get('round');
+  const base = {bp:100, size:'1000', scan:0};
+  if (keys.some(k => p.getAll(k).length > 1) ||
+      !/^(0|[1-9][0-9]{0,2})$/.test(bp || '') || Number(bp) > 500 ||
+      (size !== null && !/^[1-9][0-9]{0,19}$/.test(size)) ||
+      (round !== null && (!/^[1-8]$/.test(round) || !Object.hasOwn(rows, size)))) {
+    return {...base, notice:'Invalid study link. Opened 1,000 WSOL in scan 01 at 100 bp.'};
+  }
+  const matched = Object.hasOwn(rows, size);
+  return {bp:Number(bp), size:matched ? size : base.size, scan:round === null ? 0 : Number(round)-1,
+          notice:!matched && size !== null ?
+            'This study did not sample that size. Opened 1,000 WSOL at the requested '+bp+' bp.' : ''};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {windowCoverage, readWindow};
 
 const $=id=>document.getElementById(id), rows=JSON.parse($('data').textContent)
 const labels={met:'Minimum met',quote:'Quote only',miss:'Both below',gap:'Unavailable'}
@@ -244,11 +266,11 @@ function renderBill(bp){
   if(capacity&&capacity.margin<0n)text+=' That left '+amount(-capacity.margin)+' USDC uncovered.'
   if(complete<results.length)text+=' Sizes with gaps are excluded.'
   if(!smallest && complete && !firstLimit)text+=' No fully observed size covers this amount, even without a price limit.'
-  if(!smallest && firstLimit && firstLimit.needed>250)text+=' The lowest qualifying limit is above the 250 bp range.'
+  if(!smallest && firstLimit && firstLimit.needed>500)text+=' The lowest qualifying limit is above the 500 bp range.'
   $('capacity').textContent=text.trim()
   $('focus-size').textContent=fmt(size)+' WSOL · Selected in the grid'
   const tryLimit=$('try-limit'),trySize=$('try-size')
-  tryLimit.hidden=!!smallest||!firstLimit||firstLimit.needed>250
+  tryLimit.hidden=!!smallest||!firstLimit||firstLimit.needed>500
   if(!tryLimit.hidden){
     tryLimit.textContent='Try '+firstLimit.needed+' bp with '+fmt(firstLimit.size)+' WSOL'
     tryLimit.onclick=()=>{$('limit').value=firstLimit.needed;selectExample(firstLimit,firstLimit.priceScan)}
@@ -325,7 +347,18 @@ function render(){
     $('story').textContent+=' The quote '+(q>=t?'cleared the target by ':'fell short by ')+amount(q>=t?q-t:t-q)+' USDC. The allowance reduced the quoted output by '+amount(q-m)+' USDC.'
   }
   $('raw').href='0'+(scan+1)+'.json'
+  $('grid-link').href='?'+new URLSearchParams({bp:String(bp),size,round:String(scan+1)})+'#inspect'
 }
+function restoreWindow(){
+  const start=readWindow(location.search,rows)
+  if(!start)return
+  $('limit').value=start.bp
+  size=start.size
+  scan=start.scan
+  $('arrival').textContent=start.notice
+  $('arrival').hidden=!start.notice
+}
+restoreWindow()
 $('tuning').hidden=$('inspect').hidden=false
 $('limit').oninput=render
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{$('limit').value=b.dataset.bp;render()})

@@ -91,7 +91,7 @@
 </style>
 <header><b>Quote Ladder</b><a id="download" href="evidence.json" download>Download evidence</a></header>
 <main><section><h1>Size a sale into USDC</h1><p>How far above or below your target was each Raydium minimum? Targets use recorded CoinGecko prices. Actual fills can differ.</p>
-<p><a href="stability/index.html">Would the next quote still qualify?</a> Check eight WSOL scans at the same limit or <a href="stability/index.html#bill-panel">test a fixed USDC bill</a>.</p>
+<p><a id="window-grid" href="stability/index.html">Check eight WSOL scans</a> · <a id="window-cash" href="stability/index.html#bill-panel">Test a separate example bill</a><br><span class="sub" id="window-note">The eight scans use a separate recording. Your bill stays here.</span></p>
 <aside id="brief" aria-labelledby="order-title" hidden>
  <div><h2 id="order-title"></h2><a href="#comparison">Compare minimums with target →</a></div>
  <p>Scan 1 · Min USDC<strong id="delta1"></strong></p>
@@ -295,6 +295,20 @@ function cashCard(row,index,budget){
  card.append(referenceDetails(row,index,budget,required));
  return card;
 }
+// The study uses different dates, a fixed WSOL grid and a separate example bill.
+function linkWindow(budget,order){
+ if(!el('window-grid'))return;
+ const params=new URLSearchParams({bp:String(budget)});
+ const studySize=symbol==='WSOL'&&order&&order.inputUnits?
+   (BigInt(order.inputUnits)%1000000000n===0n?String(BigInt(order.inputUnits)/1000000000n):null):null;
+ if(studySize)params.set('size',studySize);
+ const target='stability/index.html?'+params;
+ el('window-grid').href=target;
+ el('window-cash').href=target+'#bill-panel';
+ el('window-note').textContent='Separate WSOL study at '+budget+' bp. '+
+   (studySize?'The comparison size carries over if sampled. ':'Only the limit carries over. ')+
+   'Your bill stays here.';
+}
 function compareScans(budget){
  if(scans.length<2)return;
  const body=el('paired');body.replaceChildren();
@@ -324,6 +338,7 @@ function compareScans(budget){
   else if(preferred>=0)picker.selectedIndex=preferred;
  }
  const chosen=picker.selectedIndex;
+ linkWindow(budget,shared[0][chosen]);
  if(chosen>=0){
   const params=new URLSearchParams({asset:symbol,size:shared[0][chosen].size,bp:String(budget),scan:String(scans.indexOf(data)+1)});
   el('orderlink').href='?'+params+'#comparison';
@@ -446,6 +461,7 @@ function render(){
  const best=largestWithin(quoted,budget);
  el('largest').textContent=best?quantity(best.size)+' '+symbol:quoted.length?'No sampled size qualifies':'Insufficient evidence';
  el('explain').textContent=best?'Minimum '+fmt(best.minimum)+' USDC against a reference of '+fmt(best.ref)+' USDC. Shortfall '+fmt(best.gap,2)+' bp.':quoted.length?'Every usable minimum falls below your chosen reference floor.':'See the evidence details for the missing observations.';
+ if(scans.length===1)linkWindow(budget,null);
  compareScans(budget);
  const chart=el('chart');chart.replaceChildren();const body=el('units').closest('table').tBodies[0];body.replaceChildren();el('units').textContent='Size · '+symbol;
  const left=Math.min(0,...quoted.map(r=>Number(r.gap)));const right=Math.max(budget*1.13,10,...quoted.map(r=>Number(r.gap)*1.1));const pct=x=>100*(x-left)/(right-left);

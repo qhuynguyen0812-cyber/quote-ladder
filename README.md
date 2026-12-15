@@ -6,6 +6,12 @@ A Solana treasury has an order size and a maximum tolerable shortfall. At which 
 
 **[What changed between scans?](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/#comparison)** With the same 100 bp limit, the largest WSOL sample within budget fell from **1,000 to 100 WSOL**. Move the limit to see when the two scans agree. Both are recorded quotes. They show how a decision changes with market data and cannot predict the price of a future fill.
 
+## Follow one price limit across two studies
+
+[Start with the 1,000 WSOL order at 104 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/?asset=WSOL&size=1000&bp=104&scan=2#comparison). Open **Check eight WSOL scans** near the top. The study carries over the limit and selects the same comparison size when sampled. These are separate recordings. A JUP comparison carries over only its limit. The payment field stays private.
+
+[Inspect the first of the eight observations at 104 bp](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html?bp=104&size=1000&round=1#inspect). Switch to **105 bp** and compare the minimum with the new target. Use **Link to this cell** to reproduce a specific result with its size, scan and limit. The adjacent JSON link opens the underlying recording.
+
 ## Eight scans of the same seven sizes
 
 [Explore all 56 quotes offline or in the browser](https://qhuynguyen0812-cyber.github.io/quote-ladder/demo/stability/index.html). At a **100 bp** shortfall limit, all 56 expected amounts met their targets. Only 48 quoted minimums did. A treasury relying on the expected amount would have missed eight shortfalls.
